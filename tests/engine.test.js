@@ -1353,3 +1353,30 @@ test('FM23 medido: CJA (S) central chega à área de vez em quando (cruzamentos)
   const wide = E.movementList({ ...ap, lane: 'R' }, data.movements);
   assert.ok(!wide.some((m) => m.t === 'late_box'), 'aberto, o CJA corta para dentro; a chegada medida é do central');
 });
+
+// ---------- corredores e fases exibidas ----------
+
+test('corredores: limites pelas linhas das áreas e contagem sem o goleiro', () => {
+  const b = data.formations.corridors.bounds;
+  assert.equal(b.length, 4);
+  // simétricos e batendo com as linhas da grande área (13,84 m) e da pequena área (24,84 m) num campo de 68 m
+  assert.ok(Math.abs(b[0] - 13.84 / 68 * 100) < 0.01);
+  assert.ok(Math.abs(b[1] - 24.84 / 68 * 100) < 0.01);
+  assert.ok(Math.abs(b[0] + b[3] - 100) < 1e-9 && Math.abs(b[1] + b[2] - 100) < 1e-9);
+  assert.equal(E.corridorOf(0, b), 0);
+  assert.equal(E.corridorOf(20.35, b), 1);
+  assert.equal(E.corridorOf(50, b), 2);
+  assert.equal(E.corridorOf(70, b), 3);
+  assert.equal(E.corridorOf(99, b), 4);
+  for (const ph of data.formations.shownPhases) {
+    const res = E.computeAll(preset('4-2-3-1-dm-wide'), data, {})[ph];
+    const n = E.corridorCounts(res.players, b);
+    assert.equal(n.length, 5, ph);
+    assert.equal(n.reduce((t, v) => t + v, 0), 10, ph);
+  }
+});
+
+test('site mostra só saída, progressão, ataque e pressão alta', () => {
+  assert.deepEqual(data.formations.shownPhases, ['saindo', 'progressao', 'ataque', 'pressao']);
+  for (const ph of data.formations.shownPhases) assert.ok(E.PHASES.includes(ph), ph);
+});

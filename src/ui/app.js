@@ -15,7 +15,7 @@
 
   var data = null, baseRoles = null, lastComputed = null;
   var state = null;
-  var ui = { ghost: false, shapes: true, edit: false, tab: 'saindo', group: 'todas', collapsed: false, ballSide: 'C', moves: 'main', selectedSlot: null, piOpen: null, info: {}, suggestion: null, undo: null };
+  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'main', selectedSlot: null, piOpen: null, info: {}, suggestion: null, undo: null };
   var anim = { on: false, step: 0, timer: null };
   var drag = null;
 
@@ -193,14 +193,20 @@
     return p;
   }
 
-  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, tab: ui.tab, group: ui.group, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves }); }
+  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves }); }
 
-  /** Fases do grupo escolhido (desktop): sem a bola, com a bola ou todas. */
-  function groupPhases() {
-    var g = data.formations.phaseGroups || {};
-    if (ui.group === 'sem' && g.sem) return g.sem;
-    if (ui.group === 'com' && g.com) return g.com;
-    return E.PHASES;
+  /** Fases exibidas (formations.json → shownPhases). O motor calcula as 6; o site mostra só estas. */
+  function shownPhases() {
+    var list = (data.formations.shownPhases || E.PHASES).filter(function (ph) { return E.PHASES.indexOf(ph) >= 0; });
+    return list.length ? list : E.PHASES;
+  }
+  function corridorCfg() {
+    var c = data.formations.corridors || {};
+    return {
+      bounds: c.bounds || [20.35, 36.53, 63.47, 79.65],
+      labels: c.labels || ['Lado E', 'Meio-esp. E', 'Centro', 'Meio-esp. D', 'Lado D'],
+      names: c.names || c.labels || []
+    };
   }
 
   // ---------- montagem estática ----------
@@ -221,7 +227,7 @@
     buildOppForm();
 
     var tabs = $('tabs'), fields = $('fields');
-    E.PHASES.forEach(function (ph) {
+    shownPhases().forEach(function (ph) {
       var label = data.formations.phases[ph].label;
       var tab = el('button', { class: 'tab', role: 'tab', 'data-phase': ph }, label);
       tab.addEventListener('click', function () { ui.tab = ph; syncTabs(); saveState(); });
@@ -244,7 +250,7 @@
     buildPitch($('animSvg'));
 
     var steps = $('animSteps');
-    E.PHASES.forEach(function (ph) { steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label)); });
+    shownPhases().forEach(function (ph) { steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label)); });
 
     var legend = $('legend');
     ['GK', 'D', 'DM', 'M', 'AM', 'ST'].forEach(function (b) {
@@ -269,15 +275,10 @@
     legend.appendChild(el('span', null, '▢ quadrado claro = adversário (ataca para baixo)'));
     legend.appendChild(el('span', null, '— linhas brancas = linhas do time (estrutura); pontilhado = jogador da mesma linha, escalonado à frente ou atrás'));
     legend.appendChild(el('span', null, 'Linhas tracejadas = terços do campo'));
+    legend.appendChild(el('span', null, '┊ linhas verticais = 5 corredores (lateral, meio-espaço, central), pelas linhas da grande e da pequena área; o número acima do campo é quantos jogadores de linha estão em cada um (adv = adversário)'));
 
-    document.querySelectorAll('#groups .tab').forEach(function (b) {
-      b.addEventListener('click', function () {
-        ui.group = b.dataset.group;
-        if (groupPhases().indexOf(ui.tab) < 0) ui.tab = groupPhases()[0];
-        syncTabs(); saveState();
-        if (anim.on) { toggleAnim(); toggleAnim(); }
-      });
-    });
+    $('optCorridors').checked = ui.corridors;
+    $('optCorridors').addEventListener('change', function (e) { ui.corridors = e.target.checked; renderFields(); saveState(); });
     $('optShape').checked = ui.shapes;
     $('optShape').addEventListener('change', function (e) { ui.shapes = e.target.checked; renderFields(); saveState(); });
     $('optMoves').value = ui.moves;
@@ -475,19 +476,15 @@
   }
 
   function syncTabs() {
-    var shown = groupPhases();
-    document.querySelectorAll('#groups .tab').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.group === ui.group)); });
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.phase === ui.tab)); });
-    document.querySelectorAll('#fields .field-card').forEach(function (c) {
-      c.classList.toggle('active', c.dataset.phase === ui.tab);
-      c.classList.toggle('out-group', shown.indexOf(c.dataset.phase) < 0);
-    });
+    document.querySelectorAll('#fields .field-card').forEach(function (c) { c.classList.toggle('active', c.dataset.phase === ui.tab); });
   }
 
   // ---------- campo SVG ----------
 
   function buildPitch(svg) {
     svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+    svg.dataset.vh = VH;
     var id = svg.id;
     var defs = svgEl('defs', {}, svg);
     var m = svgEl('marker', { id: 'ah-' + id, viewBox: '0 0 6 6', refX: '5', refY: '3', markerWidth: '4', markerHeight: '4', orient: 'auto-start-reverse' }, defs);
@@ -521,6 +518,13 @@
     svgEl('path', { d: 'M' + (cx - 7.31) + ',' + (bot - 16.5) + ' A9.15,9.15 0 0 1 ' + (cx + 7.31) + ',' + (bot - 16.5), class: 'ln' }, g);
     svgEl('rect', { x: cx - 3.66, y: top - 1.6, width: 7.32, height: 1.6, class: 'ln' }, g);
     svgEl('rect', { x: cx - 3.66, y: bot, width: 7.32, height: 1.6, class: 'ln' }, g);
+
+    // corredores: linhas verticais tracejadas; a contagem fica numa faixa acima do campo (viewBox estendido)
+    var cg = svgEl('g', { class: 'corridors' }, svg);
+    corridorCfg().bounds.forEach(function (b) {
+      svgEl('line', { x1: P + b * SX, x2: P + b * SX, y1: P, y2: P + 105, class: 'corridor-ln' }, cg);
+    });
+    svgEl('g', { class: 'corridor-counts' }, svg);
 
     svgEl('g', { class: 'zones' }, svg);
     svgEl('g', { class: 'shapes' }, svg);
@@ -631,6 +635,36 @@
       if (Number(g.dataset.i) >= result.players.length) g.remove();
     });
     renderOpponent(svg, result.opponent);
+    renderCorridors(svg, result, opts.corridors);
+  }
+
+  var CORR_H = 7.2; // altura da faixa de contagem por corredor, acima do campo (unidades do SVG = metros)
+
+  /** Corredores: mostra/esconde as linhas e escreve quantos jogadores de linha estão em cada corredor. */
+  function renderCorridors(svg, result, on) {
+    var cfg = corridorCfg(), b = cfg.bounds;
+    svg.querySelector('.corridors').style.display = on ? '' : 'none';
+    svg.setAttribute('viewBox', on ? '0 ' + (-CORR_H) + ' ' + VW + ' ' + (VH + CORR_H) : '0 0 ' + VW + ' ' + VH);
+    var layer = svg.querySelector('.corridor-counts');
+    layer.textContent = '';
+    if (!on) return;
+    var ours = E.corridorCounts(result.players, b);
+    var theirs = result.opponent ? E.corridorCounts(result.opponent.players, b) : null;
+    var edges = [0].concat(b, [100]);
+    for (var i = 0; i < ours.length; i++) {
+      var x0 = P + edges[i] * SX, x1 = P + edges[i + 1] * SX, cx = (x0 + x1) / 2;
+      var g = svgEl('g', { class: 'cc' + (ours[i] === 0 ? ' empty' : '') }, layer);
+      svgEl('rect', { x: x0 + 0.25, y: -CORR_H + 0.3, width: x1 - x0 - 0.5, height: CORR_H - 0.9, rx: 1, class: 'cc-bg' }, g);
+      svgEl('text', { x: cx, y: -CORR_H + 2.1, class: 'cc-lbl' }, g).textContent = cfg.labels[i] || '';
+      var n = svgEl('text', { x: cx, y: -1.9, class: 'cc-n' }, g);
+      n.textContent = String(ours[i]);
+      if (theirs) {
+        var t = svgEl('tspan', { class: 'cc-opp', dx: '0.8' }, n);
+        t.textContent = 'adv ' + theirs[i];
+      }
+      svgEl('title', {}, g).textContent = (cfg.names[i] || cfg.labels[i] || 'Corredor') + ': ' + ours[i] + ' jogador' + (ours[i] === 1 ? '' : 'es') + ' de linha' +
+        (theirs ? ' · adversário: ' + theirs[i] : '');
+    }
   }
 
   /** Movimentos possíveis: setas curvas coloridas por tipo, da posição da fase até onde o jogador costuma ir. */
@@ -1398,16 +1432,16 @@
 
   function renderFields() {
     if (!lastComputed) return;
-    E.PHASES.forEach(function (ph) {
+    shownPhases().forEach(function (ph) {
       var line = $('oppline-' + ph), o = lastComputed[ph].opponent;
       if (!line) return;
       line.textContent = o ? 'Adversário ' + presetById(state.opp.presetId).label + ' · ' + (o.style ? o.style.label : '') + ' · ' + o.label + ' (ataca ↓)' : '';
       line.hidden = !o;
     });
-    E.PHASES.forEach(function (ph) {
+    shownPhases().forEach(function (ph) {
       var svg = $('pitch-' + ph);
       svg.classList.toggle('editing', ui.edit);
-      renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves });
+      renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
       var sl = $('shape-' + ph);
       if (sl) {
         var sh = E.teamShape(lastComputed[ph].players), m = sh.metrics;
@@ -1424,7 +1458,7 @@
     });
     if (anim.on) renderAnimStep();
     // reescreve os detalhes do jogador selecionado com os valores novos
-    E.PHASES.forEach(function (ph) {
+    shownPhases().forEach(function (ph) {
       var sel = ui.info[ph], svg = $('pitch-' + ph);
       if (!sel || !svg) return;
       if (sel.team === 'opp') {
@@ -1471,7 +1505,7 @@
       var opp = oppConfig();
       // o lado da bola é opção de visualização: entra no cálculo das posições, não no índice de equilíbrio
       lastComputed = E.computeMatch(state.players, data, Object.assign({}, state.ti, { ballSide: ui.ballSide }), opp);
-      E.PHASES.forEach(function (ph) { extra = extra.concat(lastComputed[ph].warnings); });
+      shownPhases().forEach(function (ph) { extra = extra.concat(lastComputed[ph].warnings); });
       alerts = E.tacticalAlerts(state.players, data, state.ti, opp ? opp.players : null);
     }
     renderSlotGrid();
@@ -1490,14 +1524,11 @@
   // ---------- animação ----------
 
   function renderAnimStep() {
-    var phs = groupPhases(), ph = phs[anim.step % phs.length];
+    var phs = shownPhases(), ph = phs[anim.step % phs.length];
     var svg = $('animSvg');
     svg.dataset.phase = ph;
-    renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves });
-    document.querySelectorAll('#animSteps span').forEach(function (s) {
-      s.classList.toggle('on', s.dataset.phase === ph);
-      s.hidden = phs.indexOf(s.dataset.phase) < 0;
-    });
+    renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+    document.querySelectorAll('#animSteps span').forEach(function (s) { s.classList.toggle('on', s.dataset.phase === ph); });
   }
 
   function toggleAnim() {
@@ -1510,7 +1541,7 @@
     if (anim.on) {
       anim.step = 0;
       renderAnimStep();
-      anim.timer = setInterval(function () { anim.step = (anim.step + 1) % groupPhases().length; renderAnimStep(); }, 2000);
+      anim.timer = setInterval(function () { anim.step = (anim.step + 1) % shownPhases().length; renderAnimStep(); }, 2000);
     }
   }
 
@@ -1556,8 +1587,8 @@
       var savedUi = lsGet(LS_UI) || {};
       ui.ghost = !!savedUi.ghost;
       ui.collapsed = !!savedUi.collapsed;
-      if (E.PHASES.indexOf(savedUi.tab) >= 0) ui.tab = savedUi.tab;
-      if (['sem', 'com', 'todas'].indexOf(savedUi.group) >= 0) ui.group = savedUi.group;
+      if (savedUi.corridors === false) ui.corridors = false;
+      if (shownPhases().indexOf(savedUi.tab) >= 0) ui.tab = savedUi.tab;
       if (savedUi.shapes === false) ui.shapes = false;
       if (['L', 'C', 'R'].indexOf(savedUi.ballSide) >= 0) ui.ballSide = savedUi.ballSide;
       if (['none', 'main', 'all'].indexOf(savedUi.moves) >= 0) ui.moves = savedUi.moves;

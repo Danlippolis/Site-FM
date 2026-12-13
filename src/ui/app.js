@@ -204,8 +204,9 @@
     var c = data.formations.corridors || {};
     return {
       bounds: c.bounds || [20.35, 36.53, 63.47, 79.65],
-      labels: c.labels || ['Lado E', 'Meio-esp. E', 'Centro', 'Meio-esp. D', 'Lado D'],
-      names: c.names || c.labels || []
+      labels: c.labels || ['Lateral E', 'Meio-espaço E', 'Central', 'Meio-espaço D', 'Lateral D'],
+      names: c.names || c.labels || [],
+      types: c.types || ['lateral', 'meio', 'central', 'meio', 'lateral']
     };
   }
 
@@ -275,7 +276,7 @@
     legend.appendChild(el('span', null, '▢ quadrado claro = adversário (ataca para baixo)'));
     legend.appendChild(el('span', null, '— linhas brancas = linhas do time (estrutura); pontilhado = jogador da mesma linha, escalonado à frente ou atrás'));
     legend.appendChild(el('span', null, 'Linhas tracejadas = terços do campo'));
-    legend.appendChild(el('span', null, '┊ linhas verticais = 5 corredores (lateral, meio-espaço, central), pelas linhas da grande e da pequena área; o número acima do campo é quantos jogadores de linha estão em cada um (adv = adversário)'));
+    legend.appendChild(el('span', null, 'Faixas coloridas = 5 corredores: lateral (cinza), meio-espaço (amarelado, entre as linhas da grande e da pequena área) e central (marrom, largura da pequena área); o número acima do campo é quantos jogadores de linha estão em cada um (adv = adversário)'));
 
     $('optCorridors').checked = ui.corridors;
     $('optCorridors').addEventListener('change', function (e) { ui.corridors = e.target.checked; renderFields(); saveState(); });
@@ -499,6 +500,15 @@
     for (var i = 0; i < 10; i++) {
       svgEl('rect', { x: P, y: P + i * 10.5, width: 68, height: 10.5, class: i % 2 ? 'stripe-b' : 'stripe-a' }, svg);
     }
+    // corredores (como no artigo do meio-espaço): faixas coloridas por tipo — lateral, meio-espaço, central —
+    // separadas por linhas contínuas; ficam sob as marcações do campo. A contagem vai numa faixa acima (viewBox estendido).
+    var cc = corridorCfg(), cg = svgEl('g', { class: 'corridors' }, svg), ce = [0].concat(cc.bounds, [100]);
+    for (var k = 0; k < ce.length - 1; k++) {
+      svgEl('rect', { x: P + ce[k] * SX, y: P, width: (ce[k + 1] - ce[k]) * SX, height: 105, class: 'corridor-band ct-' + cc.types[k] }, cg);
+    }
+    cc.bounds.forEach(function (b) {
+      svgEl('line', { x1: P + b * SX, x2: P + b * SX, y1: P, y2: P + 105, class: 'corridor-ln' }, cg);
+    });
     var cx = P + 34, top = P, bot = P + 105;
     var g = svgEl('g', {}, svg);
     svgEl('line', { x1: P, x2: P + 68, y1: P + 35, y2: P + 35, class: 'third' }, g);
@@ -519,11 +529,6 @@
     svgEl('rect', { x: cx - 3.66, y: top - 1.6, width: 7.32, height: 1.6, class: 'ln' }, g);
     svgEl('rect', { x: cx - 3.66, y: bot, width: 7.32, height: 1.6, class: 'ln' }, g);
 
-    // corredores: linhas verticais tracejadas; a contagem fica numa faixa acima do campo (viewBox estendido)
-    var cg = svgEl('g', { class: 'corridors' }, svg);
-    corridorCfg().bounds.forEach(function (b) {
-      svgEl('line', { x1: P + b * SX, x2: P + b * SX, y1: P, y2: P + 105, class: 'corridor-ln' }, cg);
-    });
     svgEl('g', { class: 'corridor-counts' }, svg);
 
     svgEl('g', { class: 'zones' }, svg);
@@ -653,7 +658,7 @@
     var edges = [0].concat(b, [100]);
     for (var i = 0; i < ours.length; i++) {
       var x0 = P + edges[i] * SX, x1 = P + edges[i + 1] * SX, cx = (x0 + x1) / 2;
-      var g = svgEl('g', { class: 'cc' + (ours[i] === 0 ? ' empty' : '') }, layer);
+      var g = svgEl('g', { class: 'cc ct-' + cfg.types[i] + (ours[i] === 0 ? ' empty' : '') }, layer);
       svgEl('rect', { x: x0 + 0.25, y: -CORR_H + 0.3, width: x1 - x0 - 0.5, height: CORR_H - 0.9, rx: 1, class: 'cc-bg' }, g);
       svgEl('text', { x: cx, y: -CORR_H + 2.1, class: 'cc-lbl' }, g).textContent = cfg.labels[i] || '';
       var n = svgEl('text', { x: cx, y: -1.9, class: 'cc-n' }, g);

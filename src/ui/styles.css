@@ -290,9 +290,17 @@ svg.pitch.editing { touch-action: none; }
 .pitch .pl.hl .pc { stroke: #ffeb3b; stroke-width: .55; }
 
 /* corredores */
-.pitch .corridor-ln { stroke: rgba(255, 255, 255, .42); stroke-width: .26; stroke-dasharray: .8 .9; pointer-events: none; }
+.pitch .corridors { pointer-events: none; }
+.pitch .corridor-ln { stroke: rgba(15, 21, 18, .55); stroke-width: .32; }
+/* cores do artigo: lateral cinza, meio-espaço oliva/amarelado, central marrom */
+.pitch .corridor-band.ct-lateral { fill: #c9d1c4; fill-opacity: .2; }
+.pitch .corridor-band.ct-meio { fill: #d8d244; fill-opacity: .2; }
+.pitch .corridor-band.ct-central { fill: #9a5a3a; fill-opacity: .32; }
 .pitch .cc-bg { fill: var(--pitch-b); }
-.pitch .cc-lbl { fill: rgba(255, 255, 255, .78); font-size: 1.55px; font-weight: 600; text-anchor: middle; dominant-baseline: central; letter-spacing: .01em; }
+.pitch .cc.ct-lateral .cc-bg { fill: #6f8a6a; }
+.pitch .cc.ct-meio .cc-bg { fill: #7f8a2c; }
+.pitch .cc.ct-central .cc-bg { fill: #7c4a33; }
+.pitch .cc-lbl { fill: rgba(255, 255, 255, .85); font-size: 1.3px; font-weight: 600; text-anchor: middle; dominant-baseline: central; letter-spacing: .01em; }
 .pitch .cc-n { fill: #fff; font-size: 3.2px; font-weight: 800; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .pitch .cc-opp { fill: rgba(255, 255, 255, .7); font-size: 1.6px; font-weight: 600; }
 .pitch .cc.empty .cc-n { fill: #ffb4a8; }

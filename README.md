@@ -42,7 +42,7 @@ Regras de função com a chave de uma fase derivada (`pressao`, `bloco_baixo`, `
 
 ## Corredores
 
-Com **Mostrar corredores e jogadores por corredor** (Visualização, ligado por padrão), cada campo traz 4 linhas verticais tracejadas que dividem a largura nos 5 corredores, e uma faixa acima do campo com quantos **jogadores de linha** (sem o goleiro) estão em cada um; com o adversário ligado, aparece também a contagem dele (`adv`). Os limites seguem as linhas das áreas, num campo de 68 m:
+Com **Mostrar corredores e jogadores por corredor** (Visualização, ligado por padrão), cada campo é pintado nos 5 corredores, como no artigo [*O jogo de futebol e o uso dos meio-espaços*](https://medium.com/@andreandradejr11/o-jogo-de-futebol-e-o-uso-dos-meio-espa%C3%A7os-41f6a3da82c3) (André Andrade Jr.): corredor lateral em cinza, meio-espaço em amarelado e corredor central em marrom, separados por linhas contínuas. Uma faixa acima do campo com quantos **jogadores de linha** (sem o goleiro) estão em cada um; com o adversário ligado, aparece também a contagem dele (`adv`). Os limites seguem as linhas das áreas, os mesmos do artigo (o meio-espaço começa na linha da grande área e o corredor central tem a largura da pequena área), num campo de 68 m:
 
 | Corredor | Largura | x normalizado |
 |---|---|---|

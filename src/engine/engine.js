@@ -1104,6 +1104,29 @@
     ] };
   }
 
+  // ---------- corredores ----------
+
+  var DEFAULT_CORRIDORS = [20.35, 36.53, 63.47, 79.65];
+
+  /** Índice do corredor (0 = lateral esquerdo … 4 = lateral direito) para um x normalizado. */
+  function corridorOf(x, bounds) {
+    var b = bounds || DEFAULT_CORRIDORS, i = 0;
+    while (i < b.length && x >= b[i]) i++;
+    return i;
+  }
+
+  /** Jogadores de linha por corredor (o goleiro fica de fora). Devolve [n0..n4]. */
+  function corridorCounts(players, bounds) {
+    var b = bounds || DEFAULT_CORRIDORS;
+    var out = [];
+    for (var i = 0; i <= b.length; i++) out.push(0);
+    (players || []).forEach(function (p) {
+      if (p.band === 'GK' || p.slot === 'GK') return;
+      out[corridorOf(p.x, b)]++;
+    });
+    return out;
+  }
+
   // ---------- equilíbrio da tática e sugestão de funções ----------
 
   function lanesOccupied(ps) {
@@ -1524,6 +1547,7 @@
     overrideFromPosition: overrideFromPosition, applyOverride: applyOverride,
     deltaFromPosition: deltaFromPosition, teamShape: teamShape, isWithBall: isWithBall,
     evaluateBalance: evaluateBalance, suggestRoles: suggestRoles, opponentCache: opponentCache, tacticalAlerts: tacticalAlerts,
+    corridorOf: corridorOf, corridorCounts: corridorCounts,
     structureScores: structureScores, movementOptions: movementOptions, movementList: movementList, movementLinks: movementLinks,
     OPP_PHASES: OPP_PHASES
   };

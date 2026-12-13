@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="fm23pv-version" content="74d062312a">
+  <meta name="fm23pv-version" content="8a543b0a0c">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FM23 Positioning Viewer</title>
-  <meta name="description" content="Posição aproximada dos 11 jogadores em 3 fases (defendendo, saindo com a bola, no ataque) a partir da formação, funções e instruções de equipe do FM23.">
-  <link rel="stylesheet" href="src/ui/styles.css?v=74d062312a">
+  <meta name="description" content="Posição aproximada dos 11 jogadores em 4 fases (saída de bola, progressão, no ataque e pressão alta) a partir da formação, funções e instruções de equipe do FM23.">
+  <link rel="stylesheet" href="src/ui/styles.css?v=8a543b0a0c">
 </head>
 <body>
   <header class="topbar">
@@ -47,12 +47,13 @@
 
       <section class="card">
         <h2>Adversário</h2>
-        <label class="check"><input type="checkbox" id="oppEnabled"> Mostrar o time adversário nas 3 fases</label>
+        <label class="check"><input type="checkbox" id="oppEnabled"> Mostrar o time adversário nas fases</label>
         <div id="oppForm" class="ti-form opp-form"></div>
       </section>
 
       <section class="card">
         <h2>Visualização</h2>
+        <label class="check"><input type="checkbox" id="optCorridors"> Mostrar corredores e jogadores por corredor</label>
         <label class="check"><input type="checkbox" id="optShape"> Mostrar linhas de estrutura e medidas</label>
         <label class="row-label">Movimentos possíveis
           <select id="optMoves" aria-label="Movimentos possíveis">
@@ -83,11 +84,6 @@
 
     <main class="main">
       <div class="main-bar">
-        <div class="groups" role="group" aria-label="Fases exibidas" id="groups">
-          <button class="tab" data-group="sem">Sem a bola</button>
-          <button class="tab" data-group="com">Com a bola</button>
-          <button class="tab" data-group="todas">Todas</button>
-        </div>
         <div class="tabs" role="tablist" id="tabs"></div>
         <div class="ball-side" role="group" aria-label="Lado da bola" id="ballSide" title="Lado do campo onde está a bola: o time desliza para ela (mais sem a bola)">
           <span class="ball-side-label">Bola</span>
@@ -123,7 +119,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- INLINE_DATA -->
-  <script src="src/engine/engine.js?v=74d062312a"></script>
-  <script src="src/ui/app.js?v=74d062312a"></script>
+  <script src="src/engine/engine.js?v=8a543b0a0c"></script>
+  <script src="src/ui/app.js?v=8a543b0a0c"></script>
 </body>
 </html>

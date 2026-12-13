@@ -1,6 +1,6 @@
 # FM23 Positioning Viewer
 
-Site de uma página que desenha a posição aproximada dos 11 jogadores em 3 fases — **Defendendo**, **Saindo com a bola** e **No ataque** — a partir da formação, função/tarefa de cada jogador e instruções de equipe do FM23.
+Site de uma página que desenha a posição aproximada dos 11 jogadores em 4 fases — **Saída de bola**, **Progressão**, **No ataque** e **Pressão alta** — a partir da formação, função/tarefa de cada jogador e instruções de equipe do FM23.
 
 É um **modelo heurístico baseado em regras**, não uma simulação do motor do jogo.
 
@@ -38,7 +38,21 @@ A linha defensiva padrão fica a y 28 (~29 m do gol) no bloco médio, e cada op�
 
 Regras de função com a chave de uma fase derivada (`pressao`, `bloco_baixo`, `progressao`) entram como deslocamento extra (`dx`, `dy`); é o que o modo editar regra grava nessas fases. Transições (logo depois de perder/ganhar a bola) ficaram de fora: a posição depende de onde a bola foi perdida.
 
-No desktop, o seletor **Sem a bola / Com a bola / Todas** escolhe os campos exibidos; no celular, as 6 fases ficam em abas.
+**O site exibe 4 fases:** Saída de bola, Progressão, No ataque e Pressão alta (`shownPhases` em `formations.json`). O motor continua calculando as 6: a Pressão alta deriva do Bloco médio, e o índice de equilíbrio e a sugestão de funções usam todas. No desktop os 4 campos ficam em grade 2 × 2 (4 lado a lado quando a área passa de 1700 px, como com o painel recolhido numa tela grande); abaixo de 1180 px viram abas, um campo por vez.
+
+## Corredores
+
+Com **Mostrar corredores e jogadores por corredor** (Visualização, ligado por padrão), cada campo traz 4 linhas verticais tracejadas que dividem a largura nos 5 corredores, e uma faixa acima do campo com quantos **jogadores de linha** (sem o goleiro) estão em cada um; com o adversário ligado, aparece também a contagem dele (`adv`). Os limites seguem as linhas das áreas, num campo de 68 m:
+
+| Corredor | Largura | x normalizado |
+|---|---|---|
+| Lateral esquerdo | até a linha da grande área (13,84 m) | 0 – 20,35 |
+| Meio-espaço esquerdo | até a linha da pequena área (11 m) | 20,35 – 36,53 |
+| Central | entre as linhas da pequena área (18,32 m) | 36,53 – 63,47 |
+| Meio-espaço direito | 11 m | 63,47 – 79,65 |
+| Lateral direito | 13,84 m | 79,65 – 100 |
+
+A contagem usa a posição desenhada, então muda com o lado da bola. Os limites estão em `corridors` no `formations.json` (`corridorOf`/`corridorCounts` no motor). O item "corredores ocupados no ataque" do índice de equilíbrio continua usando 5 faixas iguais de 20%.
 
 ## Bola de um lado
 

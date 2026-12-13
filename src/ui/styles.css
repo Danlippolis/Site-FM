@@ -227,10 +227,10 @@ button.attr { border: 0; font: inherit; font-size: 12.5px; cursor: pointer; }
 .tab { border: 0; background: transparent; padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.fields .field-card.out-group { display: none; }
-.groups { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
-.groups .tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+/* 4 fases em grade 2 × 2 (campos maiores); com a área bem larga (painel recolhido em tela grande), 4 lado a lado */
+.main { container-type: inline-size; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@container (min-width: 1700px) { .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ball-side { display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
 .ball-side-label { font-size: 11.5px; color: var(--muted); padding: 0 6px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
 .ball-side .tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -289,7 +289,15 @@ svg.pitch.editing { touch-action: none; }
 .pitch .pi-dot { fill: #fff; stroke: #0f1512; stroke-width: .2; }
 .pitch .pl.hl .pc { stroke: #ffeb3b; stroke-width: .55; }
 
-.anim-view { max-width: 560px; margin: 0 auto; }
+/* corredores */
+.pitch .corridor-ln { stroke: rgba(255, 255, 255, .42); stroke-width: .26; stroke-dasharray: .8 .9; pointer-events: none; }
+.pitch .cc-bg { fill: var(--pitch-b); }
+.pitch .cc-lbl { fill: rgba(255, 255, 255, .78); font-size: 1.55px; font-weight: 600; text-anchor: middle; dominant-baseline: central; letter-spacing: .01em; }
+.pitch .cc-n { fill: #fff; font-size: 3.2px; font-weight: 800; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.pitch .cc-opp { fill: rgba(255, 255, 255, .7); font-size: 1.6px; font-weight: 600; }
+.pitch .cc.empty .cc-n { fill: #ffb4a8; }
+
+.anim-view { max-width: 760px; margin: 0 auto; }
 .anim-head { display: flex; justify-content: center; margin-bottom: 10px; }
 .anim-steps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .anim-steps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; color: var(--muted); background: var(--panel); }
@@ -308,13 +316,11 @@ svg.pitch.editing { touch-action: none; }
 .fatal { max-width: 640px; margin: 40px auto; padding: 16px; background: var(--err-bg); color: var(--danger); border-radius: 12px; }
 .fatal code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
 
-/* Abaixo de 1280px os 3 campos lado a lado ficam pequenos demais: vira abas. */
-@media (max-width: 1279px) {
+/* Abaixo de 1180px os 2 campos lado a lado ficam pequenos demais: vira abas, um campo grande por vez. */
+@media (max-width: 1179px) {
   .tabs { display: flex; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .tabs .tab { white-space: nowrap; }
-  .groups { display: none; }
-  .fields .field-card.out-group.active { display: block; }
-  .fields { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .fields { grid-template-columns: minmax(0, 1fr) !important; max-width: 760px; }
   .fields .field-card:not(.active) { display: none; }
   .layout.collapsed .fields { margin: 0 auto; }
 }

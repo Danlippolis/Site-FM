@@ -291,6 +291,13 @@
     "farTuck": { "sem": 0.2, "com": 0.1 },
     "gk": 0.4
   },
-  "phaseGroups": { "sem": ["pressao", "defendendo", "bloco_baixo"], "com": ["saindo", "progressao", "ataque"] },
+  "shownPhases": ["saindo", "progressao", "ataque", "pressao"],
+  "shownPhasesNote": "Fases exibidas no site, nesta ordem. O motor continua calculando as 6 (a Pressão alta deriva do Bloco médio, e o índice de equilíbrio usa todas).",
+  "corridors": {
+    "note": "Os 5 corredores verticais, pelas linhas da grande área e da pequena área (campo de 68 m): corredor lateral até a linha da grande área (13,84 m), meio-espaço até a linha da pequena área (11 m) e corredor central entre as linhas da pequena área (18,32 m). bounds em x normalizado 0–100, da esquerda para a direita do time que ataca para cima.",
+    "bounds": [20.35, 36.53, 63.47, 79.65],
+    "labels": ["Lado E", "Meio-esp. E", "Centro", "Meio-esp. D", "Lado D"],
+    "names": ["Corredor lateral esquerdo", "Meio-espaço esquerdo", "Corredor central", "Meio-espaço direito", "Corredor lateral direito"]
+  },
   "phasesNote": "Fases com \"derive\" são calculadas a partir de outras: \"blend\" mistura duas fases (t = 0 → primeira, 1 → segunda); \"from\" move o bloco inteiro a partir de outra fase: a última linha vai para lineY (absoluto) ou sobe lineShift, as distâncias até ela são mantidas ou encurtadas por compress, shiftByBand soma por faixa, widthScale estreita e \"press\" soma para quem tem pressão embutida/instruída. wideDmLine (também no bloco médio) põe os alas da faixa de volante (WBL/WBR) na linha de defesa, a essa distância à frente dela; minGap mantém os demais pelo menos essa distância à frente da defesa. Regras de função com a chave da fase derivada entram como deslocamento extra (dx/dy)."
 }

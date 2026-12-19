@@ -2,11 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="fm23pv-version" content="8a543b0a0c">
+  <meta name="fm23pv-version" content="f234b3168b">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FM23 Positioning Viewer</title>
-  <meta name="description" content="Posição aproximada dos 11 jogadores em 4 fases (saída de bola, progressão, no ataque e pressão alta) a partir da formação, funções e instruções de equipe do FM23.">
-  <link rel="stylesheet" href="src/ui/styles.css?v=8a543b0a0c">
+  <meta name="description" content="Posição aproximada dos 11 jogadores em 4 fases (saída de bola, progressão, no ataque e pressão alta) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
+  <link rel="stylesheet" href="src/ui/styles.css?v=f234b3168b">
+  <link rel="stylesheet" href="src/ui/moneyball.css?v=f234b3168b">
 </head>
 <body>
   <header class="topbar">
@@ -15,6 +16,10 @@
       <h1>FM23 Positioning Viewer</h1>
       <p>Modelo heurístico por regras — representa o comportamento típico de cada função, não o motor do jogo.</p>
     </div>
+    <nav class="view-switch" role="tablist" aria-label="Seção">
+      <button class="vs-btn" type="button" role="tab" data-view="pos" aria-selected="true">Posicionamento</button>
+      <button class="vs-btn" type="button" role="tab" data-view="mb" aria-selected="false">Moneyball</button>
+    </nav>
   </header>
 
   <div class="layout" id="layout">
@@ -104,6 +109,109 @@
     </main>
   </div>
 
+  <section class="mb" id="mbView" hidden aria-label="Moneyball: análise de jogadores">
+    <div class="mb-head">
+      <section class="card">
+        <h2>Dados do FM23</h2>
+        <div class="mb-drop" id="mbDrop">
+          <strong>Arraste aqui os relatórios .html exportados do jogo</strong>
+          <span>ou</span>
+          <button class="btn primary" id="mbPick" type="button">Escolher arquivos</button>
+          <input type="file" id="mbFile" accept=".html,.htm,text/html" multiple hidden>
+        </div>
+        <div class="mb-files" id="mbFiles"></div>
+        <p class="mb-msg" id="mbMsg" aria-live="polite"></p>
+        <div class="mb-actions">
+          <button class="btn small" id="mbSample" type="button">Carregar exemplo (volantes)</button>
+          <button class="btn small danger" id="mbClear" type="button">Limpar tudo</button>
+        </div>
+        <details class="mb-help">
+          <summary>Como exportar do FM23</summary>
+          <ol>
+            <li>Importe a vista da posição (Goleiros, Zagueiros, Laterais, Volantes, Box To Box, Armadores, Avançados ou Overall Análise) em <b>Observação › Jogadores › Jogadores abrangidos</b>.</li>
+            <li>Selecione os jogadores da lista (Ctrl+A) e aperte <b>Ctrl+P</b>.</li>
+            <li>Escolha <b>Página Web</b> e salve o .html. Pode carregar vários arquivos de uma vez; jogadores repetidos são juntados.</li>
+            <li>As colunas são lidas pelo nome, então a ordem não importa. Moeda e separadores (1.000 € ou €1,000) são reconhecidos sozinhos.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="card mb-controls" id="mbControls">
+        <h2 style="grid-column: 1 / -1">Análise</h2>
+        <label>Perfil
+          <select id="mbProfile"></select>
+        </label>
+        <label>Comparar com
+          <select id="mbSource"></select>
+        </label>
+        <label>Minutos mínimos: <span class="mb-val" id="mbMinOut"></span>
+          <input type="range" id="mbMin" min="0" max="2700" step="45">
+        </label>
+        <label>Custo no gráfico
+          <select id="mbCost">
+            <option value="wage">Salário anual</option>
+            <option value="total">Salário anual + valor ÷ 4 anos</option>
+            <option value="value">Valor estimado</option>
+          </select>
+        </label>
+        <label>Idade máxima
+          <input type="number" id="mbAge" min="15" max="45" placeholder="Qualquer">
+        </label>
+        <label>Data atual no save
+          <input type="date" id="mbDate" title="Usada para contar quanto falta de contrato">
+        </label>
+        <label style="grid-column: 1 / -1">Buscar jogador ou clube
+          <input type="search" id="mbSearch" placeholder="Nome, clube ou nacionalidade">
+        </label>
+        <p class="mb-profile-desc" id="mbProfileDesc"></p>
+      </section>
+    </div>
+
+    <div class="mb-kpis" id="mbKpis"></div>
+
+    <section class="card mb-empty" id="mbEmpty">
+      <h2 style="justify-content: center">Nenhum jogador carregado</h2>
+      <p>Carregue um ou mais relatórios exportados do FM23. A página calcula as métricas por 90 minutos, compara cada jogador com o grupo e cruza o rendimento com o custo para achar quem rende mais do que custa.</p>
+      <button class="btn primary" id="mbSample2" type="button">Ver com o exemplo de volantes</button>
+    </section>
+
+    <div class="mb-grid" id="mbMain" hidden>
+      <section class="card">
+        <h2>Custo × rendimento</h2>
+        <div class="mb-chart" id="mbScatter"></div>
+        <div class="mb-legend" id="mbScatterLegend"></div>
+        <p class="hint" id="mbScatterNote"></p>
+      </section>
+
+      <section class="card mb-radar-wrap">
+        <h2>Comparar jogadores</h2>
+        <div class="mb-sel-list" id="mbSelList"></div>
+        <div class="mb-chart mb-radar" id="mbRadar"></div>
+        <p class="hint" style="margin:0;text-align:center">Percentil no grupo de comparação em cada métrica; o anel tracejado é a mediana (p50).</p>
+        <div id="mbCmp"></div>
+      </section>
+
+      <section class="card mb-wide">
+        <h2>Leitura fria</h2>
+        <div class="mb-read" id="mbRead"></div>
+      </section>
+
+      <section class="card mb-wide">
+        <h2>Ranking <span class="hint" style="margin:0;font-weight:400;text-transform:none;letter-spacing:0" id="mbTableHint"></span></h2>
+        <div class="mb-table-wrap"><table class="mb-table" id="mbTable"></table></div>
+        <p class="hint">Clique numa linha para pôr o jogador na comparação (até 3). As cores das métricas mostram o percentil no grupo: azul acima da mediana, vermelho abaixo.</p>
+      </section>
+
+      <section class="card mb-wide" id="mbNoStatsCard" hidden>
+        <h2>Sem minutos na amostra</h2>
+        <p class="hint" style="margin:0 0 8px">Jogadores no relatório sem jogos no período. Sem estatística não há como avaliar rendimento; use atributos e relatórios de olheiro.</p>
+        <div class="mb-table-wrap" style="max-height:320px"><table class="mb-nostats" id="mbNoStats"></table></div>
+      </section>
+    </div>
+
+    <div class="mb-tip" id="mbTip" hidden></div>
+  </section>
+
   <dialog class="guide" id="guide" aria-labelledby="guideTitle">
     <div class="guide-head">
       <div class="guide-title">
@@ -119,7 +227,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- INLINE_DATA -->
-  <script src="src/engine/engine.js?v=8a543b0a0c"></script>
-  <script src="src/ui/app.js?v=8a543b0a0c"></script>
+  <script src="src/engine/engine.js?v=f234b3168b"></script>
+  <script src="src/ui/app.js?v=f234b3168b"></script>
+  <script src="src/ui/moneyball.js?v=f234b3168b"></script>
 </body>
 </html>

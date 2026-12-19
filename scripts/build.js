@@ -13,13 +13,15 @@ const json = (p) => JSON.stringify(JSON.parse(read(p))).replace(/</g, '\\u003c')
 // Versão = hash do conteúdo. Carimbada no index.html (dev/GitHub Pages) nas URLs de CSS, JS e JSON,
 // para o navegador nunca misturar arquivos antigos (em cache) com novos depois de uma atualização.
 const crypto = require('crypto');
-const SOURCES = ['src/engine/engine.js', 'src/ui/app.js', 'src/ui/styles.css', 'data/formations.json', 'data/roles.json',
+const SOURCES = ['src/engine/engine.js', 'src/ui/app.js', 'src/ui/styles.css', 'src/ui/moneyball.js', 'src/ui/moneyball.css', 'data/formations.json', 'data/roles.json',
   'data/team-instructions.json', 'data/player-instructions.json', 'data/opponent.json', 'data/player-traits.json', 'data/role-guide.json', 'data/alerts.json', 'data/movements.json'];
 const version = crypto.createHash('sha1').update(SOURCES.map(read).join('\n')).digest('hex').slice(0, 10);
 let index = read('index.html')
   .replace(/(href="src\/ui\/styles\.css)(\?v=[^"]*)?"/, `$1?v=${version}"`)
   .replace(/(src="src\/engine\/engine\.js)(\?v=[^"]*)?"/, `$1?v=${version}"`)
-  .replace(/(src="src\/ui\/app\.js)(\?v=[^"]*)?"/, `$1?v=${version}"`);
+  .replace(/(src="src\/ui\/app\.js)(\?v=[^"]*)?"/, `$1?v=${version}"`)
+  .replace(/(href="src\/ui\/moneyball\.css)(\?v=[^"]*)?"/, `$1?v=${version}"`)
+  .replace(/(src="src\/ui\/moneyball\.js)(\?v=[^"]*)?"/, `$1?v=${version}"`);
 if (/name="fm23pv-version"/.test(index)) index = index.replace(/(name="fm23pv-version" content=")[^"]*"/, `$1${version}"`);
 else index = index.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta name="fm23pv-version" content="${version}">`);
 fs.writeFileSync(path.join(root, 'index.html'), index);
@@ -46,6 +48,8 @@ swap('<!-- INLINE_DATA -->', [
 ].join('\n  '));
 swap('<script src="src/engine/engine.js"></script>', `<script>\n${safeScript(read('src/engine/engine.js'))}</script>`);
 swap('<script src="src/ui/app.js"></script>', `<script>\n${safeScript(read('src/ui/app.js'))}</script>`);
+swap('<link rel="stylesheet" href="src/ui/moneyball.css">', `<style>\n${read('src/ui/moneyball.css')}</style>`);
+swap('<script src="src/ui/moneyball.js"></script>', `<script>\n${safeScript(read('src/ui/moneyball.js'))}</script>`);
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 const out = path.join(root, 'dist', 'fm23-viewer.html');

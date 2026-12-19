@@ -11,7 +11,7 @@ Site de uma página que desenha a posição aproximada dos 11 jogadores em 4 fas
 | Arquivo único (funciona com duplo clique, sem servidor) | abrir `dist/fm23-viewer.html` |
 | Versão de desenvolvimento (lê `data/*.json` em tempo real) | `npm run serve` → http://localhost:8000 |
 | Regerar o arquivo único depois de editar JSON/JS/CSS | `npm run build` |
-| Testes do motor | `npm test` |
+| Testes (motor e Moneyball) | `npm test` |
 
 `index.html` aberto direto do disco (`file://`) não consegue ler os JSON (o navegador bloqueia `fetch` local) — use o servidor ou o `dist/`.
 
@@ -103,6 +103,17 @@ Com **Mostrar linhas de estrutura e medidas** (Visualização), cada campo liga 
 
 Na mesma linha, vizinhos com mais de 5 de diferença de altura são ligados por um traço pontilhado (jogador escalonado, mas contado na linha). As linhas partem da faixa do slot (defesa, volantes, meio, meia ofensivo, ataque), quebram onde houver um buraco de 8 ou mais em y e se juntam quando ficam a menos de 4 (máximo 5 linhas) — `teamShape` no motor. Por isso um volante que fica a 5 da defesa aparece como linha própria, e um lateral que sobe ao ataque entra na linha de cima.
 
+## Moneyball (análise de jogadores)
+
+Segunda seção do site (botão **Moneyball** no topo). Carrega relatórios de jogadores exportados do FM e cruza rendimento com custo.
+
+- **Exportar do jogo:** importe a vista da posição (Goleiros, Zagueiros, Laterais, Volantes, Box To Box, Armadores, Avançados ou Overall Análise) em *Observação › Jogadores › Jogadores abrangidos*, selecione a lista (Ctrl+A), Ctrl+P → **Página Web**. Pode carregar vários arquivos; o mesmo jogador (nome + clube + idade) é juntado.
+- **Leitura:** as colunas são achadas pelo nome (FM23 em pt-PT e FM em inglês), em qualquer ordem. Moeda e separadores nos dois formatos (`€322,000 p/m`, `351.000 € p/m`); no FM em português `m` minúsculo é mil e `M` é milhão. "Rem %" sem o símbolo `%` é contagem de remates no gol. Sem "T Desa" (FM22), os desarmes tentados saem de Des G ÷ M Des.
+- **Métricas:** por 90 minutos; taxas (%) só entram no percentil com 5+ tentativas.
+- **Score do perfil (0–100):** média ponderada dos percentis no grupo de comparação (quem passa do mínimo de minutos). Perfis: Geral, Goleiro, Zagueiro, Lateral/Ala, Volante, Box-to-box, Armador, Extremo, Atacante; pesos em `PROFILES` de `src/ui/moneyball.js`. Sem pelo menos metade do peso disponível, o jogador fica sem score.
+- **Custo × rendimento:** ajuste score ≈ a + b·ln(custo) nos jogadores do grupo; o resíduo é quantos pontos o jogador rende acima ou abaixo do esperado para o custo. Barganha/caro a partir de max(6, 0,6 × desvio-padrão dos resíduos). Custo: salário anual, valor estimado (média da faixa) ou salário anual + valor ÷ 4.
+- **Dados ficam no navegador** (localStorage); nada é enviado. A data do save é informada à mão para contar o contrato restante.
+
 ## Estrutura
 
 ```
@@ -110,6 +121,8 @@ index.html               página (dev)
 src/engine/engine.js     pipeline, efeitos, colisão — funções puras (browser + Node)
 src/ui/app.js            interface (vanilla JS + SVG)
 src/ui/styles.css
+src/ui/moneyball.js      seção Moneyball: leitura dos relatórios, métricas, perfis e interface (funções de cálculo testáveis no Node)
+src/ui/moneyball.css
 data/formations.json     grade de slots, transformações por fase, atalhos de formação
 data/roles.json          funções, slots válidos, tarefas, regras por fase e instruções embutidas
 data/team-instructions.json  mentalidade, linha defensiva, linha de pressão (Low/Mid Block, High Press), largura com bola, obrigar a jogar por fora/dentro, cruzamentos, overlap/underlap por lado, parâmetros do motor
@@ -123,6 +136,7 @@ data/player-traits.json  características do jogador (traits): disponibilidade, 
 data/role-guide.json     guia das funções (painel "Sobre a função"): resumo, tarefas, atributos-chave, combinações, riscos e dicas
 scripts/build.js         gera dist/fm23-viewer.html (tudo embutido)
 tests/engine.test.js     11 jogadores, validação, clamp, espelhamento, efeitos, colisão, inversa do modo edição
+tests/moneyball.test.js  leitura de números/moeda/datas, colunas do relatório, score e ajuste de custo
 ```
 
 ## Calibração

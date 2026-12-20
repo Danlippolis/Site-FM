@@ -15,7 +15,7 @@
 
   var data = null, baseRoles = null, lastComputed = null;
   var state = null;
-  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'none', layout: 'focus', selectedSlot: null, pitchSel: null, piOpen: null, info: {}, suggestion: null, undo: null };
+  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'none', occupy: 'selected', layout: 'focus', selectedSlot: null, pitchSel: null, piOpen: null, info: {}, suggestion: null, undo: null };
   var anim = { on: false, step: 0, timer: null };
   var drag = null;
 
@@ -193,7 +193,7 @@
     return p;
   }
 
-  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves, layout: ui.layout }); }
+  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves, occupy: ui.occupy, layout: ui.layout }); }
 
   /** Fases exibidas (formations.json → shownPhases). Padrão: as 6 fases do motor. */
   function shownPhases() {
@@ -299,6 +299,7 @@
     legend.appendChild(el('span', null, '○ bola'));
     legend.appendChild(el('span', null, '• ponto branco = jogador com instruções individuais'));
     legend.appendChild(el('span', null, '◌ área sombreada = zona de deambulação'));
+    legend.appendChild(el('span', null, '▭ faixa retangular = faixa de ocupação da função (Mezzala, Carrilero, Raumdeuter, Falso 9, Trequartista); por padrão aparece só no jogador selecionado'));
     if (data.movements) {
       var mc = data.movements.categories || {};
       Object.keys(mc).forEach(function (k) {
@@ -321,6 +322,8 @@
     $('optShape').addEventListener('change', function (e) { ui.shapes = e.target.checked; renderFields(); saveState(); });
     $('optMoves').value = ui.moves;
     $('optMoves').addEventListener('change', function (e) { ui.moves = e.target.value; renderFields(); saveState(); });
+    $('optOccupy').value = ui.occupy;
+    $('optOccupy').addEventListener('change', function (e) { ui.occupy = e.target.value; renderFields(); saveState(); });
     $('optLayout').value = ui.layout;
     $('optLayout').addEventListener('change', function (e) { ui.layout = e.target.value === 'grid' ? 'grid' : 'focus'; syncLayout(); renderFields(); saveState(); });
     $('optGhost').checked = ui.ghost;
@@ -576,6 +579,7 @@
     svgEl('g', { class: 'corridor-counts' }, svg);
 
     svgEl('g', { class: 'zones' }, svg);
+    svgEl('g', { class: 'occupies' }, svg);
     svgEl('g', { class: 'shapes' }, svg);
     svgEl('g', { class: 'moves' }, svg);
     svgEl('g', { class: 'ghosts' }, svg);
@@ -603,6 +607,7 @@
     var ghosts = svg.querySelector('.ghosts');
     var ballLayer = svg.querySelector('.ball-layer');
     var zones = svg.querySelector('.zones');
+    var occupies = svg.querySelector('.occupies');
     var shapes = svg.querySelector('.shapes');
 
     // linhas de estrutura: liga os jogadores de cada linha do time (e do adversário, mais discreto)
@@ -632,6 +637,23 @@
       z.style.stroke = 'var(--b-' + cp.band + ')';
       z.style.fill = 'var(--b-' + cp.band + ')';
     });
+
+    // faixa de ocupação: retângulo do corredor da função, distinto da elipse de deambular
+    if (occupies) occupies.textContent = '';
+    var occMode = opts.mini ? 'none' : (opts.occupy || ui.occupy || 'selected');
+    if (occupies && occMode !== 'none') {
+      result.players.forEach(function (cp) {
+        if (!cp.occupy) return;
+        if (occMode === 'selected' && ui.pitchSel !== cp.index) return;
+        var tl = toSvg(cp.occupy.x0, cp.occupy.y1), br = toSvg(cp.occupy.x1, cp.occupy.y0);
+        var r = svgEl('rect', {
+          x: tl[0], y: tl[1], width: Math.max(0.8, br[0] - tl[0]), height: Math.max(0.8, br[1] - tl[1]),
+          rx: 1.1, class: 'occupy' + (ui.pitchSel === cp.index ? ' on' : '')
+        }, occupies);
+        r.style.stroke = 'var(--b-' + cp.band + ')';
+        r.style.fill = 'var(--b-' + cp.band + ')';
+      });
+    }
 
     renderMoves(svg, result, opts.mini ? 'none' : (opts.moves || 'none'));
 
@@ -865,6 +887,7 @@
     if (cp.effDuty && cp.effDuty !== cp.duty) txt += ' → ' + (E.DUTIES[cp.effDuty] || { label: cp.effDuty }).label + ' (pela mentalidade)';
     txt += ' · x ' + fmt(cp.x) + ', y ' + fmt(cp.y);
     if (cp.zone) txt += cp.zone.rx > cp.zone.ry ? ' · circula pelos corredores (±' + fmt(cp.zone.rx) + ' na largura)' : ' · deambula num raio de ~' + fmt(cp.zone.rx);
+    if (cp.occupy) txt += ' · faixa de ocupação: ' + cp.occupy.label;
     if (cp.locked && cp.locked.length) txt += ' · embutidas na função: ' + piLabels(cp.locked);
     if (cp.offside) txt += ' · contido pela linha de impedimento do adversário';
     if (cp.run) {
@@ -1551,7 +1574,7 @@
     shownPhases().forEach(function (ph) {
       var svg = $('pitch-' + ph);
       svg.classList.toggle('editing', ui.edit);
-      renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+      renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves, occupy: ui.occupy, corridors: ui.corridors });
       renderPhaseNotes(ph);
       var sl = $('shape-' + ph);
       if (sl) {
@@ -1643,7 +1666,7 @@
     var phs = shownPhases(), ph = phs[anim.step % phs.length];
     var svg = $('animSvg');
     svg.dataset.phase = ph;
-    renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+    renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves, occupy: ui.occupy, corridors: ui.corridors });
     renderPhaseNotes(ph);
     document.querySelectorAll('#animSteps span').forEach(function (s) { s.classList.toggle('on', s.dataset.phase === ph); });
   }
@@ -1710,6 +1733,8 @@
       if (['L', 'C', 'R'].indexOf(savedUi.ballSide) >= 0) ui.ballSide = savedUi.ballSide;
       if (['none', 'main', 'all'].indexOf(savedUi.moves) >= 0) ui.moves = savedUi.moves;
       else ui.moves = 'none';
+      if (['none', 'selected', 'all'].indexOf(savedUi.occupy) >= 0) ui.occupy = savedUi.occupy;
+      else ui.occupy = 'selected';
       if (savedUi.layout === 'grid' || savedUi.layout === 'focus') ui.layout = savedUi.layout;
 
       var saved = lsGet(LS_STATE);

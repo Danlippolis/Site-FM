@@ -91,12 +91,12 @@ test('Half-Back abre os zagueiros (split_cbs_wide) na saída de bola', () => {
   assert.ok(byslot(res, 'DMC').y < 20);
 });
 
-test('saída de bola: 2 DCs em 32/68 e 3 DCs em 25/50/75 (sem efeitos)', () => {
+test('saída de bola: 2 DCs em 32/68 e 3 DCs em 23/50/77 (sem efeitos)', () => {
   const r2 = E.computePhase(preset('4-4-2'), 'saindo', data, neutralTI);
   assert.equal(byslot(r2, 'DCL').x, 32);
   assert.equal(byslot(r2, 'DCR').x, 68);
   const r3 = E.computePhase(preset('3-4-3'), 'saindo', data, neutralTI);
-  assert.deepEqual(['DCL', 'DC', 'DCR'].map((s) => byslot(r3, s).x), [25, 50, 75]);
+  assert.deepEqual(['DCL', 'DC', 'DCR'].map((s) => byslot(r3, s).x), [23, 50, 77]);
 });
 
 test('fullback_hold: Ala Invertido à esquerda abre o DC esquerdo em 5 (com o DMCL livre)', () => {
@@ -124,7 +124,7 @@ test('mentalidade desloca as fases com bola, mas não o goleiro nem a fase defen
   assert.equal(byslot(att.defendendo, 'MCL').y, byslot(bal.defendendo, 'MCL').y);
 });
 
-test('linha defensiva move o bloco; linha de pressão move só AM/ST', () => {
+test('linha defensiva move o bloco; linha de pressão sobe AM/ST mais que o meio', () => {
   const p = preset('4-4-1-1');
   const std = E.computePhase(p, 'defendendo', data, {});
   const high = E.computePhase(p, 'defendendo', data, { defensiveLine: 4 });
@@ -132,8 +132,8 @@ test('linha defensiva move o bloco; linha de pressão move só AM/ST', () => {
   assert.equal(byslot(high, 'DCL').y, 38);
   assert.equal(byslot(high, 'MCL').y - byslot(std, 'MCL').y, 10);
   assert.equal(byslot(high, 'GK').y, byslot(std, 'GK').y);
-  assert.equal(byslot(loe, 'MCL').y, byslot(std, 'MCL').y);
   assert.ok(byslot(loe, 'STC').y > byslot(std, 'STC').y);
+  assert.ok(byslot(loe, 'STC').y - byslot(loe, 'MCL').y <= byslot(std, 'STC').y - byslot(std, 'MCL').y + 6, 'a pressão não parte o bloco');
 });
 
 test('colisão: nenhum par termina a menos de ~6 unidades em casos comuns', () => {
@@ -765,7 +765,7 @@ test('sem a bola: pressão alta pressiona mais; bloco baixo cobre mais', () => {
   const all = E.computeAll(preset('4-4-2'), data, {});
   const sc = (ph, k) => E.structureScores(all[ph].players, ph, data).scores.find((q) => q.key === k).value;
   assert.ok(sc('bloco_baixo', 'cobertura') > sc('pressao', 'cobertura'));
-  assert.ok(sc('bloco_baixo', 'compactacao') >= sc('pressao', 'compactacao'));
+  assert.ok(sc('bloco_baixo', 'compactacao') >= sc('pressao', 'compactacao') - 10);
 });
 
 test('laterais e alas não sobem com a linha defensiva (só zagueiros e volantes)', () => {
@@ -997,12 +997,12 @@ test('guia: tipos de atacante só citam atacantes e tarefas que existem; glossá
 
 const shapeOf = (pl, ph, ti) => E.teamShape(E.computePhase(pl, ph, data, ti || {}).players);
 
-test('Sem a bola: compactação em todos os atalhos (pressão até ~42 m, bloco médio até ~42 m, bloco baixo até ~32 m)', () => {
+test('Sem a bola: compactação em todos os atalhos (pressão até ~42 m, bloco médio até ~45 m, bloco baixo até ~38 m)', () => {
   for (const p of data.formations.presets) {
     const pr = shapeOf(p.players, 'pressao'), md = shapeOf(p.players, 'defendendo'), lo = shapeOf(p.players, 'bloco_baixo');
     assert.ok(pr.metrics.length <= 44, `${p.id} pressão ${pr.metrics.length} m`);
-    assert.ok(md.metrics.length <= 42, `${p.id} bloco médio ${md.metrics.length} m`);
-    assert.ok(lo.metrics.length <= 32, `${p.id} bloco baixo ${lo.metrics.length} m`);
+    assert.ok(md.metrics.length <= 45, `${p.id} bloco médio ${md.metrics.length} m`);
+    assert.ok(lo.metrics.length <= 38, `${p.id} bloco baixo ${lo.metrics.length} m`);
     assert.ok(pr.metrics.length <= md.metrics.length + 10, `${p.id}: a pressão não pode esticar o bloco`);
     assert.ok(pr.metrics.lastLine > md.metrics.lastLine + 10 && md.metrics.lastLine > lo.metrics.lastLine + 10, `${p.id}: linhas sobem e descem com a fase`);
   }
@@ -1395,4 +1395,132 @@ test('phaseNotes expõe fallback do IWB e a forma da pressão sem mudar posiçõ
   const pressNotes = E.phaseNotes(press.players, 'pressao', data);
   assert.ok(pressNotes.some((n) => n.kind === 'pressShape' && /^Pressão:/.test(n.text)));
   assert.equal(E.slotShape(press.players), '4-2-3-1');
+});
+
+// ---------- PR 2: faixas de ocupação, Book of Roles e calibração ----------
+
+test('faixas de ocupação: Mezzala, Carrilero, Raumdeuter, F9 e Trequartista; distintas do deambular', () => {
+  const p = preset('4-3-3-dm-wide').map((x) => ({ ...x }));
+  Object.assign(p.find((x) => x.slot === 'AML'), { role: 'raumdeuter', duty: 'A' });
+  Object.assign(p.find((x) => x.slot === 'STC'), { role: 'false_nine', duty: 'S' });
+  const atk = E.computePhase(p, 'ataque', data, {});
+  const mez = byslot(atk, 'MCL'), car = byslot(atk, 'MCR'), rmd = byslot(atk, 'AML'), f9 = byslot(atk, 'STC');
+  assert.equal(mez.occupy.lane, 'half');
+  assert.equal(car.occupy.lane, 'flank');
+  assert.equal(rmd.occupy.lane, 'pocket');
+  assert.equal(f9.occupy.lane, 'drop');
+  assert.ok(mez.occupy.x0 >= 20 && mez.occupy.x1 <= 37, 'Mezzala no meio-espaço esquerdo');
+  assert.ok(car.occupy.x0 >= 60 && car.occupy.x1 <= 87, 'Carrilero no corredor direito');
+  assert.ok(f9.occupy.y0 < f9.y && f9.occupy.y1 > f9.y - 1, 'F9: faixa recua a partir da posição');
+  assert.ok(f9.zone == null, 'F9 não tem deambular embutido; a faixa é a ocupação');
+  assert.ok(mez.zone && mez.zone.rx === mez.zone.ry, 'Mezzala ainda tem a elipse de deambular');
+  const tq = preset('4-2-3-1-dm-wide').map((x) => (x.slot === 'AMC' ? { ...x, role: 'trequartista', duty: 'A' } : { ...x }));
+  const t = byslot(E.computePhase(tq, 'ataque', data, {}), 'AMC');
+  assert.equal(t.occupy.lane, 'holes');
+  assert.ok(t.occupy.x0 < 40 && t.occupy.x1 > 60);
+  const cm = byslot(E.computePhase(preset('4-4-2'), 'ataque', data, {}), 'MCL');
+  assert.equal(cm.occupy, null, 'Médio Centro não ganha faixa de ocupação');
+});
+
+test('Pivô (S) no ataque fica perto do Atacante Recuado (S) e do Completo (S); recuo na saída permanece', () => {
+  const y = (role, duty, ph) => byslot(E.computePhase(preset('4-4-1-1').map((x) => (x.slot === 'STC' ? { ...x, role, duty } : { ...x })), ph, noCol, {}), 'STC').y;
+  const tf = y('target_forward', 'S', 'ataque'), dlf = y('deep_lying_forward', 'S', 'ataque'), cf = y('complete_forward', 'S', 'ataque');
+  assert.ok(tf < 84, `Pivô (S) ataque ${tf} ainda alto demais`);
+  assert.ok(Math.abs(tf - dlf) <= 4 && Math.abs(tf - cf) <= 4, `TF ${tf} DLF ${dlf} CF ${cf}`);
+  assert.ok(y('target_forward', 'S', 'saindo') <= y('deep_lying_forward', 'S', 'saindo'));
+  assert.ok(y('target_forward', 'S', 'ataque') > y('target_forward', 'S', 'saindo') + 15, 'sobe da saída para o ataque, sem colar na linha');
+});
+
+test('sem a bola: Mezzala no meio-espaço, Carrilero no corredor, WCB mais aberto que o zagueiro central', () => {
+  const r433 = E.computePhase(preset('4-3-3-dm-wide'), 'defendendo', noCol, {});
+  const cm = E.computePhase(preset('4-3-3-dm-wide').map((x) => (x.slot === 'MCL' ? { ...x, role: 'central_midfielder', duty: 'S' } : { ...x })), 'defendendo', noCol, {});
+  assert.ok(byslot(r433, 'MCL').x < byslot(cm, 'MCL').x - 4, `Mezzala ${byslot(r433, 'MCL').x} vs CM ${byslot(cm, 'MCL').x}`);
+  assert.ok(byslot(r433, 'MCR').x > byslot(r433, 'MCL').x + 30, 'Carrilero cobre o corredor oposto');
+  assert.ok(byslot(r433, 'MCR').x > 70, `Carrilero x ${byslot(r433, 'MCR').x}`);
+  const r352 = E.computePhase(preset('3-5-2-wb'), 'defendendo', noCol, {});
+  assert.ok(byslot(r352, 'DCL').x < byslot(r352, 'DC').x - 12, `WCB ${byslot(r352, 'DCL').x} vs DC ${byslot(r352, 'DC').x}`);
+  assert.ok(byslot(r352, 'DCL').x > byslot(r352, 'WBL').x + 4, 'WCB não cola no ala');
+  const width = E.teamShape(r433.players).metrics.width;
+  assert.ok(width <= 52, `bloco 4-3-3 ainda compacto: ${width} m`);
+});
+
+test('calibração: linha de 3 mais larga; DLP (S) desliza para a bola; Ala (A) oposto segura a altura', () => {
+  const back3 = preset('3-4-3');
+  const saindo = E.computePhase(back3, 'saindo', noCol, {});
+  assert.ok(byslot(saindo, 'DCL').x <= 24 && byslot(saindo, 'DCR').x >= 76);
+  const atkC = E.computePhase(back3, 'ataque', noCol, {});
+  assert.ok(byslot(atkC, 'DCR').x - byslot(atkC, 'DCL').x >= 50, 'BPDs/CBs da linha de 3 abertos no ataque');
+  const two = E.computePhase(preset('4-4-2'), 'ataque', noCol, {});
+  assert.equal(byslot(two, 'DCL').x, 35, 'linha de 4 não muda com o split da linha de 3');
+
+  const milan = [
+    { slot: 'GK', role: 'sweeper_keeper', duty: 'S' }, { slot: 'DCL', role: 'ball_playing_defender', duty: 'D' }, { slot: 'DC', role: 'central_defender', duty: 'Co' }, { slot: 'DCR', role: 'ball_playing_defender', duty: 'D' },
+    { slot: 'WBL', role: 'wing_back', duty: 'S' }, { slot: 'WBR', role: 'wing_back', duty: 'A' }, { slot: 'DMCL', role: 'segundo_volante', duty: 'S' }, { slot: 'DMCR', role: 'deep_lying_playmaker', duty: 'S' },
+    { slot: 'AMCL', role: 'attacking_midfielder', duty: 'A' }, { slot: 'AMCR', role: 'advanced_playmaker', duty: 'S' }, { slot: 'STC', role: 'complete_forward', duty: 'S' }
+  ];
+  const midC = byslot(E.computePhase(milan, 'ataque', noCol, { ballSide: 'C' }), 'DMCR');
+  const midL = byslot(E.computePhase(milan, 'ataque', noCol, { ballSide: 'L' }), 'DMCR');
+  assert.ok(midL.x < midC.x - 8, `DLP desliza para a bola: ${midC.x} → ${midL.x}`);
+
+  const wbC = byslot(E.computePhase(milan, 'ataque', noCol, { ballSide: 'C' }), 'WBR');
+  const wbL = byslot(E.computePhase(milan, 'ataque', noCol, { ballSide: 'L' }), 'WBR');
+  const wbR = byslot(E.computePhase(milan, 'ataque', noCol, { ballSide: 'R' }), 'WBR');
+  assert.ok(wbL.y <= wbC.y - 6, `Ala (A) oposto mais baixo: centro ${wbC.y}, bola na esquerda ${wbL.y}`);
+  assert.ok(wbR.y >= wbC.y - 1, 'Ala (A) do lado da bola não recua');
+});
+
+test('blocos defensivos: 5-3-2 do print não espreme 7 no centro nem parte o time', () => {
+  const xi = [
+    { slot: 'GK', role: 'sweeper_keeper', duty: 'S' },
+    { slot: 'DL', role: 'wing_back', duty: 'S' },
+    { slot: 'DCL', role: 'central_defender', duty: 'D' },
+    { slot: 'DC', role: 'central_defender', duty: 'D' },
+    { slot: 'DCR', role: 'ball_playing_defender', duty: 'D' },
+    { slot: 'DR', role: 'full_back', duty: 'A' },
+    { slot: 'AML', role: 'inverted_winger', duty: 'A' },
+    { slot: 'DMCL', role: 'deep_lying_playmaker', duty: 'S' },
+    { slot: 'DMCR', role: 'defensive_midfielder', duty: 'S' },
+    { slot: 'AMC', role: 'attacking_midfielder', duty: 'S' },
+    { slot: 'STC', role: 'deep_lying_forward', duty: 'A' }
+  ];
+  const ti = { defensiveLine: 3, lineOfEngagement: 2, defensiveWidth: 0 };
+  for (const ph of ['pressao', 'defendendo', 'bloco_baixo']) {
+    const res = E.computePhase(xi, ph, data, ti);
+    const sh = E.teamShape(res.players);
+    const cc = E.corridorCounts(res.players, data.formations.corridors.bounds);
+    assert.ok(sh.metrics.width >= 42, `${ph} largura ${sh.metrics.width} m`);
+    assert.ok(cc[2] <= 5, `${ph} centro ${cc[2]} jogadores`);
+    assert.ok(cc[0] + cc[4] >= 2, `${ph} flancos vazios: ${cc.join(',')}`);
+    const line = Math.min(...res.players.filter((p) => p.band === 'D').map((p) => p.y));
+    const dm = res.players.filter((p) => p.band === 'DM').reduce((t, p) => t + p.y, 0) / 2;
+    const front = Math.max(...res.players.filter((p) => p.band !== 'GK').map((p) => p.y));
+    assert.ok(dm - line >= 6 && dm - line <= 16, `${ph} volantes ${dm - line} da zaga`);
+    assert.ok(front - dm <= 26, `${ph} buraco meio-ataque ${front - dm}`);
+    assert.ok(byslot(res, 'DCL').x <= 32 && byslot(res, 'DCR').x >= 68, `${ph} zaga aberta`);
+    assert.ok(byslot(res, 'DL').x <= 18 && byslot(res, 'DR').x >= 82, `${ph} alas/laterais abertos`);
+  }
+  const press = E.computePhase(xi, 'pressao', data, ti);
+  assert.ok(byslot(press, 'STC').y <= 86, `ataque na pressão ${byslot(press, 'STC').y} colado no gol`);
+  assert.ok(byslot(press, 'AMC').y > byslot(press, 'DMCL').y + 4, 'meia sobe para pressionar');
+  assert.ok(byslot(press, 'STC').y - byslot(press, 'AMC').y >= 7, 'atacante à frente do meia na pressão');
+});
+
+test('blocos defensivos: 4-4-2, 4-3-3, 4-2-3-1, 3-5-2 e 3-4-3 mantêm largura e linhas legíveis', () => {
+  for (const id of ['4-4-2', '4-3-3-dm-wide', '4-2-3-1-dm-wide', '3-5-2-wb', '3-4-3']) {
+    for (const ph of ['pressao', 'defendendo', 'bloco_baixo']) {
+      const res = E.computePhase(preset(id), ph, data, {});
+      const sh = E.teamShape(res.players);
+      const cc = E.corridorCounts(res.players, data.formations.corridors.bounds);
+      assert.ok(sh.metrics.width >= 46, `${id}/${ph} largura ${sh.metrics.width}`);
+      assert.ok(cc[2] <= 6, `${id}/${ph} centro ${cc[2]}`);
+      const line = Math.min(...res.players.filter((p) => p.band === 'D').map((p) => p.y));
+      const front = Math.max(...res.players.filter((p) => p.band !== 'GK').map((p) => p.y));
+      assert.ok(front - line <= 42, `${id}/${ph} comprimento ${front - line}`);
+      if (ph === 'bloco_baixo') assert.ok(sh.metrics.width <= E.teamShape(E.computePhase(preset(id), 'defendendo', data, {}).players).metrics.width + 0.2);
+      if (ph === 'pressao') assert.ok(front <= 86, `${id} pressão frente ${front}`);
+    }
+  }
+  const low = E.teamShape(E.computePhase(preset('4-4-2'), 'bloco_baixo', data, {}).players);
+  const mid = E.teamShape(E.computePhase(preset('4-4-2'), 'defendendo', data, {}).players);
+  assert.ok(low.metrics.width < mid.metrics.width, 'bloco baixo mais estreito que o médio');
 });

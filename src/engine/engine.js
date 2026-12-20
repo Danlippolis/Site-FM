@@ -429,6 +429,85 @@
     p.zone.ry = Math.max(p.zone.ry, ry);
   }
 
+  /**
+   * Faixa de ocupação da função (Book of Roles): o corredor/bolsão em que Mezzala, Carrilero,
+   * Raumdeuter, Falso 9 e Trequartista trabalham. Distinta da elipse de deambular (`zone`).
+   * `occupy.lane`: half | flank | pocket | drop | holes. x escrito para a esquerda e espelhado.
+   */
+  function occupyLaneX(lane, side, bounds) {
+    var b = bounds || [20.35, 36.53, 63.47, 79.65];
+    if (lane === 'half') {
+      if (side === 'L') return [b[0], b[1]];
+      if (side === 'R') return [b[2], b[3]];
+      return [b[1], b[2]];
+    }
+    if (lane === 'flank') {
+      if (side === 'L') return [14, b[1] + 2];
+      if (side === 'R') return [100 - (b[1] + 2), 86];
+      return [b[0], b[3]];
+    }
+    if (lane === 'pocket') {
+      if (side === 'L') return [6, b[1]];
+      if (side === 'R') return [b[2], 94];
+      return [b[0], b[3]];
+    }
+    if (lane === 'drop') return [32, 68];
+    if (lane === 'holes') {
+      if (side === 'L') return [22, 50];
+      if (side === 'R') return [50, 78];
+      return [28, 72];
+    }
+    return null;
+  }
+
+  function dutyOccupy(roles, p) {
+    var key = p.fallback || p.role;
+    var role = roles[key] || roles[p.role];
+    var duty = role && role.duties && (role.duties[p.effDuty] || role.duties[p.duty]);
+    return duty && duty.occupy ? duty.occupy : null;
+  }
+
+  function attachOccupy(list, data) {
+    var roles = data.roles, bounds = data.formations && data.formations.corridors && data.formations.corridors.bounds;
+    list.forEach(function (p) {
+      p.occupy = null;
+      var def = dutyOccupy(roles, p);
+      if (!def || !def.lane) return;
+      var xs = occupyLaneX(def.lane, p.side, bounds);
+      if (!xs) return;
+      var back = def.back == null ? (def.lane === 'drop' ? 16 : 8) : def.back;
+      var fwd = def.fwd == null ? (def.lane === 'drop' ? 6 : 8) : def.fwd;
+      p.occupy = {
+        lane: def.lane,
+        label: def.label || def.lane,
+        x0: Math.round(clamp(xs[0], 2, 98) * 10) / 10,
+        x1: Math.round(clamp(xs[1], 2, 98) * 10) / 10,
+        y0: Math.round(clamp(p.y - back, 8, 96) * 10) / 10,
+        y1: Math.round(clamp(p.y + fwd, 8, 98) * 10) / 10
+      };
+    });
+  }
+
+  /**
+   * Ajustes ligados ao lado da bola, depois do deslize coletivo:
+   *  - Construtor Recuado (S) acompanha um pouco mais o lado da bola;
+   *  - Ala (A) no lado oposto, no ataque, segura a altura em vez de colar na linha de fundo.
+   */
+  function applyBallSideRoles(list, bs, phase, withBall) {
+    if (!bs.active) return;
+    var toward = bs.bx < 50 ? -1 : 1;
+    list.forEach(function (p) {
+      if (withBall && p.role === 'deep_lying_playmaker' && (p.effDuty || p.duty) === 'S') {
+        p.x += toward * 6;
+        p.latShift = (p.latShift || 0) + toward * 6;
+      }
+      if (phase === 'ataque' && p.role === 'wing_back' && (p.effDuty || p.duty) === 'A') {
+        var opposite = (bs.bx < 50 && p.side === 'R') || (bs.bx > 50 && p.side === 'L');
+        if (opposite) p.y -= 8;
+      }
+    });
+  }
+
   // ---------- pipeline ----------
 
   /**
@@ -456,6 +535,10 @@
    * para a linha do meio-campo.
    */
   function applyPressShape(list, cfg) {
+    if (cfg.backFourOnly) {
+      var defs = list.filter(function (p) { return p.band === 'D'; });
+      if (defs.length !== 4) return;
+    }
     var st = list.filter(function (p) { return p.band === 'ST'; });
     var amc = list.filter(function (p) { return p.band === 'AM' && p.side === 'C' || p.band === 'AM' && (p.lane === 'CL' || p.lane === 'CR'); });
     if (st.length !== 1 || amc.length !== 1) return;
@@ -466,6 +549,45 @@
     var lineY = mids.length ? mids.reduce(function (t, p) { return t + p.y; }, 0) / mids.length : null;
     list.forEach(function (p) {
       if (p.band === 'AM' && (p.lane === 'L' || p.lane === 'R')) p.y = lineY != null ? lineY + (cfg.wideAboveMid || 4) : p.y - 8;
+    });
+  }
+
+  /**
+   * Sem a bola, impede buraco grande entre linhas: se uma faixa fica mais de maxGap à frente da anterior,
+   * ela e quem está à frente recuam juntos, mantendo a ordem.
+   */
+  function connectDefensiveLines(list, maxGap) {
+    if (maxGap == null) return;
+    var order = ['D', 'DM', 'M', 'AM', 'ST'];
+    var prevTop = null;
+    order.forEach(function (band) {
+      var ps = list.filter(function (p) { return p.band === band; });
+      if (!ps.length) return;
+      var lo = Math.min.apply(null, ps.map(function (p) { return p.y; }));
+      var allow = band === 'ST' ? maxGap + 6 : maxGap;
+      if (prevTop != null && lo - prevTop > allow) {
+        var drop = lo - prevTop - allow;
+        list.forEach(function (p) {
+          if (p.band !== 'GK' && p.y >= lo - 0.05) p.y -= drop;
+        });
+        ps = list.filter(function (p) { return p.band === band; });
+      }
+      prevTop = Math.max.apply(null, ps.map(function (p) { return p.y; }));
+    });
+  }
+
+  /** Na pressão alta, segura a linha de frente para o bloco não partir e o ataque não colar no gol adversário. */
+  function capPressFront(list, cap) {
+    if (cap == null) return;
+    var front = list.filter(function (p) { return p.band === 'ST' || p.band === 'AM'; });
+    if (!front.length) return;
+    var top = Math.max.apply(null, front.map(function (p) { return p.y; }));
+    if (top <= cap) return;
+    // comprime só o excesso, para funções diferentes não caírem na mesma altura
+    var floor = cap - 8;
+    front.forEach(function (p) {
+      if (p.y <= floor) return;
+      p.y = floor + (p.y - floor) * (cap - floor) / (top - floor);
     });
   }
 
@@ -523,6 +645,7 @@
         p.x = pa.x + (pb.x - pa.x) * t;
         p.y = pa.y + (pb.y - pa.y) * t;
         p.zone = pb.zone || pa.zone;
+        p.occupy = pb.occupy || pa.occupy;
         p.offside = false;
         return p;
       });
@@ -539,15 +662,30 @@
         if (p.band === 'GK') { p.y += (d.shiftByBand && d.shiftByBand.GK) || 0; return; }
         p.y = lineOld + anchor + (p.y - lineOld) * comp + ((d.shiftByBand && d.shiftByBand[p.band]) || 0);
         if (d.widthScale) p.x = 50 + (p.x - 50) * d.widthScale;
-        // zagueiros ficam de fora: Stopper e Cobertura já têm a própria regra de altura
-        if (d.press && p.band !== 'D') {
-          var keys = (p.instructions || []).concat(p.locked || []);
-          if (keys.indexOf('close_down_more') >= 0) p.y += d.press.more || 0;
-          if (keys.indexOf('close_down_less') >= 0) p.y += d.press.less || 0;
-        }
       });
       if (d.pressShape) applyPressShape(list, d.pressShape);
       applyDefShape(list, d);
+      if (d.capFrontY != null) capPressFront(list, d.capFrontY);
+      if (phase === 'pressao') {
+        var sts = list.filter(function (p) { return p.band === 'ST'; });
+        var amc = list.filter(function (p) { return p.band === 'AM' && (p.side === 'C' || p.lane === 'CL' || p.lane === 'CR'); });
+        var backFour = list.filter(function (p) { return p.band === 'D'; }).length === 4;
+        if (!backFour && sts.length === 1 && amc.length === 1 && sts[0].y - amc[0].y < 8) {
+          amc[0].y = sts[0].y - 8;
+          if (Math.abs(amc[0].x - sts[0].x) < 4) amc[0].x += amc[0].x <= 50 ? 6 : -6;
+        }
+      }
+      connectDefensiveLines(list, d.maxLineGap);
+      // urgência de pressão depois do teto, para "pressionar mais/menos" continuar visível
+      if (d.press) {
+        list.forEach(function (p) {
+          if (p.band === 'D' || p.band === 'GK') return;
+          var keys = (p.instructions || []).concat(p.locked || []);
+          if (keys.indexOf('close_down_more') >= 0) p.y += d.press.more || 0;
+          if (keys.indexOf('close_down_less') >= 0) p.y += d.press.less || 0;
+        });
+        applyDefShape(list, d);
+      }
       applyCrosses(list, phase, ti, data.instructions);
     }
     var occD = {};
@@ -566,6 +704,7 @@
       p.x = Math.round(clamp(p.x, lo, hi) * 10) / 10;
       p.y = Math.round(clamp(p.y, p.band === 'GK' ? lo : minOut, hi) * 10) / 10;
     });
+    attachOccupy(list, data);
     return { phase: phase, players: list, ball: ballSideCfg(formations, phase, ti.ballSide).ball, warnings: [], derived: true };
   }
 
@@ -591,13 +730,13 @@
         band: info.band, lane: info.lane, side: info.side,
         baseX: info.x, baseY: info.y,
         isCB: isCentreBack(formations, p.slot),
-        bx: 50 + (info.x - 50) * (withBall || !ti.defWidthFactor ? ph.width : ti.defWidthFactor),
+        bx: 50 + (info.x - 50) * (withBall || ti.defWidthFactor == null ? ph.width : ti.defWidthFactor),
         by: ph.y[info.band],
         dx: 0, dy: 0, inside: 0, outside: 0, latShift: 0, rule: null,
         instructions: resolvePlayerInstructions(p, info, pis, roles).applied,
         locked: lockedFor(roles, p).slice(),
         traits: [],
-        zone: null, touch: null, effDuty: p.duty
+        zone: null, occupy: null, touch: null, effDuty: p.duty
       };
     });
 
@@ -678,7 +817,11 @@
         var rearCentral = (p.band === 'D' || p.band === 'DM') && p.lane !== 'L' && p.lane !== 'R';
         p.tiDy = ti.mentalityDy + (rearCentral ? (ti.defLineY - defaultLineY) * defLineWithBall : 0);
       }
-      else p.tiDy = (ti.defLineY - ph.y.D) + (p.band === 'AM' || p.band === 'ST' ? ti.loeDy : 0);
+      else {
+        // linha de pressão: AM/ST sobem inteiro; meio e volantes acompanham em parte, para o bloco não partir
+        var loeShare = p.band === 'AM' || p.band === 'ST' ? 1 : p.band === 'M' ? 0.5 : p.band === 'DM' ? 0.25 : 0;
+        p.tiDy = (ti.defLineY - ph.y.D) + ti.loeDy * loeShare;
+      }
 
       var x = 50 + (p.bx - 50) * p.tiW + p.dx;
       var y = p.by + p.tiDy + p.dy;
@@ -702,11 +845,15 @@
     });
 
     // 4a. forma sem a bola (alas na linha de 5, volantes à frente da zaga)
-    if (!withBall) applyDefShape(list, ph);
+    if (!withBall) {
+      applyDefShape(list, ph);
+      connectDefensiveLines(list, ph.maxLineGap);
+    }
 
     // 4b. bola de um lado: o time desliza para ela
     var bs = ballSideCfg(formations, phase, ti.ballSide);
     applyBallSide(list, bs);
+    applyBallSideRoles(list, bs, phase, withBall);
 
     // 5. colisão e clamp
     resolveCollisions(list, eng.collisionMinDist, eng.collisionIterations, eng.collisionAspect);
@@ -716,6 +863,7 @@
       // jogador de linha nunca dentro da pequena área do próprio gol
       p.y = Math.round(clamp(p.y, p.band === 'GK' ? lo : minOut, hi) * 10) / 10;
     });
+    attachOccupy(list, data);
 
     return { phase: phase, players: list, ball: bs.ball, warnings: warnings };
   }
@@ -1606,7 +1754,7 @@
     evaluateBalance: evaluateBalance, suggestRoles: suggestRoles, opponentCache: opponentCache, tacticalAlerts: tacticalAlerts,
     corridorOf: corridorOf, corridorCounts: corridorCounts,
     structureScores: structureScores, movementOptions: movementOptions, movementList: movementList, movementLinks: movementLinks,
-    slotShape: slotShape, phaseNotes: phaseNotes,
+    slotShape: slotShape, phaseNotes: phaseNotes, occupyLaneX: occupyLaneX,
     OPP_PHASES: OPP_PHASES
   };
 });

@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="fm23pv-version" content="8019039cfc">
+  <meta name="fm23pv-version" content="fd3f9130ca">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FM23 Positioning Viewer</title>
   <meta name="description" content="Posição aproximada dos 11 jogadores em 6 fases (com bola: saída, progressão e ataque; sem bola: pressão alta, bloco médio e bloco baixo) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
-  <link rel="stylesheet" href="src/ui/styles.css?v=8019039cfc">
-  <link rel="stylesheet" href="src/ui/moneyball.css?v=8019039cfc">
+  <link rel="stylesheet" href="src/ui/styles.css?v=fd3f9130ca">
+  <link rel="stylesheet" href="src/ui/moneyball.css?v=fd3f9130ca">
 </head>
 <body>
   <header class="topbar">
@@ -71,6 +71,13 @@
             <option value="none">Só do jogador selecionado</option>
             <option value="main">Principais (time todo)</option>
             <option value="all">Todas (principais e ocasionais)</option>
+          </select>
+        </label>
+        <label class="row-label">Faixas de ocupação
+          <select id="optOccupy" aria-label="Faixas de ocupação">
+            <option value="selected">Só do jogador selecionado</option>
+            <option value="all">Todas</option>
+            <option value="none">Ocultas</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="optGhost"> Mostrar posição base (fantasma) e seta</label>
@@ -234,8 +241,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- INLINE_DATA -->
-  <script src="src/engine/engine.js?v=8019039cfc"></script>
-  <script src="src/ui/app.js?v=8019039cfc"></script>
-  <script src="src/ui/moneyball.js?v=8019039cfc"></script>
+  <script src="src/engine/engine.js?v=fd3f9130ca"></script>
+  <script src="src/ui/app.js?v=fd3f9130ca"></script>
+  <script src="src/ui/moneyball.js?v=fd3f9130ca"></script>
 </body>
 </html>

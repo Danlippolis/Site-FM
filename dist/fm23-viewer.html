@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="fm23pv-version" content="f234b3168b">
+  <meta name="fm23pv-version" content="8019039cfc">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FM23 Positioning Viewer</title>
-  <meta name="description" content="Posição aproximada dos 11 jogadores em 4 fases (saída de bola, progressão, no ataque e pressão alta) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
+  <meta name="description" content="Posição aproximada dos 11 jogadores em 6 fases (com bola: saída, progressão e ataque; sem bola: pressão alta, bloco médio e bloco baixo) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
   <style>
 :root {
   --bg: #f3f4f1;
@@ -222,7 +222,7 @@ button.attr { border: 0; font: inherit; font-size: 12.5px; cursor: pointer; }
 .sg-actions .btn.small { margin-top: 0; }
 .pi-box .check small.warn-note { color: var(--warn); }
 .btn.small { min-height: 28px; padding: 3px 10px; font-size: 12px; margin-top: 6px; }
-.prow select { font-size: 12.5px; padding: 4px 6px; min-height: 30px; width: 100%; }
+.prow select { font-size: 12.5px; padding: 4px 6px; min-height: 30px; width: 100%; min-width: 0; }
 
 .ti-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ti-form label { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); }
@@ -236,10 +236,29 @@ button.attr { border: 0; font: inherit; font-size: 12.5px; cursor: pointer; }
 .tab { border: 0; background: transparent; padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-/* 4 fases em grade 2 × 2 (campos maiores); com a área bem larga (painel recolhido em tela grande), 4 lado a lado */
 .main { container-type: inline-size; }
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@container (min-width: 1700px) { .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.phase-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.phase-group { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+.phase-group-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px 2px; }
+.phase-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.phase-thumb {
+  border: 1px solid var(--border); background: var(--panel-2); border-radius: 10px; padding: 6px;
+  cursor: pointer; text-align: left; min-width: 0;
+}
+.phase-thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.phase-thumb-label { display: block; font-size: 11.5px; font-weight: 600; margin-bottom: 4px; }
+.phase-thumb svg.pitch { pointer-events: none; }
+.fields.focus { display: block; max-width: 820px; margin: 0 auto; }
+.fields.focus .field-card:not(.active) { display: none; }
+.fields.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fields.grid .field-card { display: block; }
+@container (min-width: 1500px) { .fields.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.phase-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.phase-notes[hidden] { display: none !important; }
+.phase-note {
+  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
+  background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 600;
+}
 .ball-side { display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
 .ball-side-label { font-size: 11.5px; color: var(--muted); padding: 0 6px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
 .ball-side .tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -297,6 +316,9 @@ svg.pitch.editing { touch-action: none; }
 .pitch .shape-line-opp.stagger { stroke-dasharray: .25 .9; stroke-linecap: round; }
 .pitch .pi-dot { fill: #fff; stroke: #0f1512; stroke-width: .2; }
 .pitch .pl.hl .pc { stroke: #ffeb3b; stroke-width: .55; }
+.pitch .fb-badge { fill: #fff; font-size: 1.15px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pitch .pl.fallback .pc { stroke: #fde68a; stroke-width: .48; }
+.pitch.mini .nb, .pitch.mini .no, .pitch.mini .pi-dot, .pitch.mini .fb-badge, .pitch.mini .ab { display: none; }
 
 /* corredores */
 .pitch .corridor-ln { stroke: rgba(255, 255, 255, .42); stroke-width: .26; stroke-dasharray: .8 .9; pointer-events: none; }
@@ -325,13 +347,20 @@ svg.pitch.editing { touch-action: none; }
 .fatal { max-width: 640px; margin: 40px auto; padding: 16px; background: var(--err-bg); color: var(--danger); border-radius: 12px; }
 .fatal code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
 
-/* Abaixo de 1180px os 2 campos lado a lado ficam pequenos demais: vira abas, um campo grande por vez. */
+/* No celular as miniaturas viram chips compactos; a grade de 6 campos vira um campo por vez. */
 @media (max-width: 1179px) {
-  .tabs { display: flex; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-  .tabs .tab { white-space: nowrap; }
-  .fields { grid-template-columns: minmax(0, 1fr) !important; max-width: 760px; }
-  .fields .field-card:not(.active) { display: none; }
+  .phase-strip { grid-template-columns: 1fr; }
+  .fields.grid { grid-template-columns: minmax(0, 1fr) !important; max-width: 760px; }
+  .fields.grid .field-card:not(.active) { display: none; }
   .layout.collapsed .fields { margin: 0 auto; }
+}
+@media (max-width: 860px) {
+  .phase-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phase-thumb { text-align: center; padding: 8px 4px; }
+  .phase-thumb-label { margin: 0; font-size: 12px; }
+  .phase-thumb svg.pitch { display: none; }
+  .layout, .main, .panel, .fields, .field-card, .player-list, .prow { min-width: 0; max-width: 100%; }
+  select { max-width: 100%; min-width: 0; }
 }
 @media (max-width: 860px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
@@ -549,11 +578,17 @@ svg.pitch.editing { touch-action: none; }
         <h2>Visualização</h2>
         <label class="check"><input type="checkbox" id="optCorridors"> Mostrar corredores e jogadores por corredor</label>
         <label class="check"><input type="checkbox" id="optShape"> Mostrar linhas de estrutura e medidas</label>
+        <label class="row-label">Layout dos campos
+          <select id="optLayout" aria-label="Layout dos campos">
+            <option value="focus">Campo grande + miniaturas</option>
+            <option value="grid">Grade com as 6 fases</option>
+          </select>
+        </label>
         <label class="row-label">Movimentos possíveis
           <select id="optMoves" aria-label="Movimentos possíveis">
-            <option value="main">Só os principais</option>
-            <option value="all">Todos (principais e ocasionais)</option>
-            <option value="none">Só do jogador tocado</option>
+            <option value="none">Só do jogador selecionado</option>
+            <option value="main">Principais (time todo)</option>
+            <option value="all">Todas (principais e ocasionais)</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="optGhost"> Mostrar posição base (fantasma) e seta</label>
@@ -578,7 +613,7 @@ svg.pitch.editing { touch-action: none; }
 
     <main class="main">
       <div class="main-bar">
-        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="tabs" role="tablist" id="tabs" hidden></div>
         <div class="ball-side" role="group" aria-label="Lado da bola" id="ballSide" title="Lado do campo onde está a bola: o time desliza para ela (mais sem a bola)">
           <span class="ball-side-label">Bola</span>
           <button class="tab" type="button" data-side="L">Esq</button>
@@ -587,7 +622,8 @@ svg.pitch.editing { touch-action: none; }
         </div>
         <button class="btn primary" id="animate">▶ Animar</button>
       </div>
-      <div class="fields" id="fields"></div>
+      <div class="phase-strip" id="phaseStrip" aria-label="Fases com e sem bola"></div>
+      <div class="fields focus" id="fields"></div>
       <div class="anim-view" id="animView" hidden>
         <div class="anim-head">
           <div class="anim-steps" id="animSteps"></div>
@@ -715,7 +751,7 @@ svg.pitch.editing { touch-action: none; }
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="data-formations">{"laneX":{"L":8,"CL":35,"C":50,"CR":65,"R":92},"stLaneX":{"CL":40,"C":50,"CR":60},"bandY":{"GK":4,"D":22,"DM":34,"M":48,"AM":64,"ST":78},"slots":{"GK":{"band":"GK","lane":"C"},"DL":{"band":"D","lane":"L"},"DCL":{"band":"D","lane":"CL"},"DC":{"band":"D","lane":"C"},"DCR":{"band":"D","lane":"CR"},"DR":{"band":"D","lane":"R"},"WBL":{"band":"DM","lane":"L"},"DMCL":{"band":"DM","lane":"CL"},"DMC":{"band":"DM","lane":"C"},"DMCR":{"band":"DM","lane":"CR"},"WBR":{"band":"DM","lane":"R"},"ML":{"band":"M","lane":"L"},"MCL":{"band":"M","lane":"CL"},"MC":{"band":"M","lane":"C"},"MCR":{"band":"M","lane":"CR"},"MR":{"band":"M","lane":"R"},"AML":{"band":"AM","lane":"L"},"AMCL":{"band":"AM","lane":"CL"},"AMC":{"band":"AM","lane":"C"},"AMCR":{"band":"AM","lane":"CR"},"AMR":{"band":"AM","lane":"R"},"STCL":{"band":"ST","lane":"CL"},"STC":{"band":"ST","lane":"C"},"STCR":{"band":"ST","lane":"CR"}},"phases":{"pressao":{"label":"Pressão alta","withBall":false,"hint":"adversário saindo com a bola no terço dele","derive":{"from":"defendendo","lineShift":17,"shiftByBand":{"GK":5,"AM":2,"ST":3},"press":{"more":5,"less":-5},"pressShape":{"partnerGap":2,"partnerX":10,"wideAboveMid":2},"minGap":7},"ball":{"x":46,"y":86}},"defendendo":{"label":"Bloco médio","y":{"GK":6,"D":28,"DM":36,"M":45,"AM":52,"ST":57},"width":0.75,"wideDmLine":2,"minGap":7,"withBall":false,"hint":"sem a bola, bola no meio-campo","ball":{"x":50,"y":52}},"bloco_baixo":{"label":"Bloco baixo","withBall":false,"hint":"adversário no nosso terço final","derive":{"from":"defendendo","lineY":14,"compress":0.65,"shiftByBand":{"GK":-1,"ST":4},"widthScale":0.85,"wideDmLine":1,"minGap":6},"ball":{"x":50,"y":20}},"saindo":{"label":"Saída de bola","y":{"GK":4,"D":15,"DM":28,"M":42,"AM":56,"ST":70},"width":1.05,"cbSplit":{"2":[32,68],"3":[25,50,75]},"ball":{"x":54,"y":6},"withBall":true,"hint":"bola com GR/zagueiros"},"progressao":{"label":"Progressão","withBall":true,"hint":"bola no meio-campo","derive":{"blend":["saindo","ataque"],"t":0.45},"ball":{"x":50,"y":50}},"ataque":{"label":"No ataque","y":{"GK":10,"D":45,"DM":55,"M":66,"AM":78,"ST":88},"width":1,"ball":{"x":50,"y":80},"withBall":true,"hint":"bola no terço final"}},"defaultRoles":{"GK":["goalkeeper","D"],"DL":["full_back","S"],"DR":["full_back","S"],"DCL":["central_defender","D"],"DC":["central_defender","D"],"DCR":["central_defender","D"],"WBL":["wing_back","S"],"WBR":["wing_back","S"],"DMCL":["defensive_midfielder","S"],"DMC":["defensive_midfielder","D"],"DMCR":["defensive_midfielder","S"],"ML":["wide_midfielder","S"],"MR":["wide_midfielder","S"],"MCL":["central_midfielder","S"],"MC":["central_midfielder","S"],"MCR":["central_midfielder","S"],"AML":["winger","A"],"AMR":["winger","A"],"AMCL":["attacking_midfielder","S"],"AMC":["attacking_midfielder","S"],"AMCR":["attacking_midfielder","S"],"STCL":["advanced_forward","A"],"STC":["advanced_forward","A"],"STCR":["advanced_forward","A"]},"presets":[{"id":"4-4-2","label":"4-4-2","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"central_midfielder","duty":"D"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"MR","role":"winger","duty":"A"},{"slot":"STCL","role":"deep_lying_forward","duty":"S"},{"slot":"STCR","role":"advanced_forward","duty":"A"}]},{"id":"4-2-3-1-wide","label":"4-2-3-1 Wide (MC + AM aberto)","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"MCL","role":"deep_lying_playmaker","duty":"S"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMC","role":"attacking_midfielder","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-2-3-1-dm-wide","label":"4-2-3-1 DM Wide","players":[{"slot":"GK","role":"sweeper_keeper","duty":"S"},{"slot":"DL","role":"inverted_wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"A"},{"slot":"DMCL","role":"defensive_midfielder","duty":"S"},{"slot":"DMCR","role":"deep_lying_playmaker","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMC","role":"advanced_playmaker","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-3-3-dm-wide","label":"4-3-3 DM Wide","players":[{"slot":"GK","role":"sweeper_keeper","duty":"S"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"wing_back","duty":"A"},{"slot":"DMC","role":"half_back","duty":"D"},{"slot":"MCL","role":"mezzala","duty":"A"},{"slot":"MCR","role":"carrilero","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-1-4-1-dm-wide","label":"4-1-4-1 DM Wide","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"DMC","role":"anchor","duty":"D"},{"slot":"ML","role":"winger","duty":"A"},{"slot":"MCL","role":"box_to_box","duty":"S"},{"slot":"MCR","role":"advanced_playmaker","duty":"S"},{"slot":"MR","role":"winger","duty":"S"},{"slot":"STC","role":"pressing_forward","duty":"S"}]},{"id":"4-4-1-1","label":"4-4-1-1","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"ball_winning_midfielder","duty":"D"},{"slot":"MCR","role":"central_midfielder","duty":"S"},{"slot":"MR","role":"wide_midfielder","duty":"S"},{"slot":"AMC","role":"shadow_striker","duty":"A"},{"slot":"STC","role":"target_forward","duty":"S"}]},{"id":"3-5-2-wb","label":"3-5-2 com alas (WBL/WBR)","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DCL","role":"wide_centre_back","duty":"S"},{"slot":"DC","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"WBL","role":"wing_back","duty":"S"},{"slot":"DMC","role":"defensive_midfielder","duty":"D"},{"slot":"MCL","role":"central_midfielder","duty":"S"},{"slot":"MCR","role":"mezzala","duty":"A"},{"slot":"WBR","role":"wing_back","duty":"A"},{"slot":"STCL","role":"deep_lying_forward","duty":"S"},{"slot":"STCR","role":"advanced_forward","duty":"A"}]},{"id":"3-4-3","label":"3-4-3","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DC","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"central_midfielder","duty":"D"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"MR","role":"wide_midfielder","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMR","role":"inside_forward","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"5-2-1-2-wb","label":"5-2-1-2 WB","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"WBL","role":"wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DC","role":"central_defender","duty":"Co"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"WBR","role":"wing_back","duty":"S"},{"slot":"MCL","role":"deep_lying_playmaker","duty":"S"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"AMC","role":"attacking_midfielder","duty":"A"},{"slot":"STCL","role":"advanced_forward","duty":"A"},{"slot":"STCR","role":"deep_lying_forward","duty":"S"}]},{"id":"4-3-1-2-diamond","label":"4-3-1-2 losango","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"wing_back","duty":"S"},{"slot":"DMC","role":"defensive_midfielder","duty":"D"},{"slot":"MCL","role":"carrilero","duty":"S"},{"slot":"MCR","role":"mezzala","duty":"S"},{"slot":"AMC","role":"advanced_playmaker","duty":"A"},{"slot":"STCL","role":"advanced_forward","duty":"A"},{"slot":"STCR","role":"deep_lying_forward","duty":"S"}]}],"defaultPreset":"4-2-3-1-dm-wide","ballSide":{"note":"Bola de um lado (seletor 'Bola' na tela). Book of Roles (Carrilero): a formação é sempre relativa à bola; com a bola na esquerda do campo adversário, o time todo desliza um pouco para a esquerda. Sem a bola o deslocamento é maior e o lado oposto fecha para o meio (farTuck); com a bola é menor e o lado oposto fecha pouco. shift = fração de (x da bola − 50) somada a todos; gk = fração disso para o goleiro. Sem a bola: estimativa. Com a bola (0,25 e 0,1): ajuste por mínimos quadrados em 3 frames de ataque do FM23 com a bola na esquerda (Nizza x Milan, 3-4-2-1); erro médio em x de 9,2 para 8,0, e também melhora os frames de saída com a bola fora do centro.","x":{"L":20,"C":50,"R":80},"shift":{"sem":0.35,"com":0.25},"farTuck":{"sem":0.2,"com":0.1},"gk":0.4},"shownPhases":["saindo","progressao","ataque","pressao"],"shownPhasesNote":"Fases exibidas no site, nesta ordem. O motor continua calculando as 6 (a Pressão alta deriva do Bloco médio, e o índice de equilíbrio usa todas).","corridors":{"note":"Os 5 corredores verticais, pelas linhas da grande área e da pequena área (campo de 68 m): corredor lateral até a linha da grande área (13,84 m), meio-espaço até a linha da pequena área (11 m) e corredor central entre as linhas da pequena área (18,32 m). bounds em x normalizado 0–100, da esquerda para a direita do time que ataca para cima.","bounds":[20.35,36.53,63.47,79.65],"labels":["Lado E","Meio-esp. E","Centro","Meio-esp. D","Lado D"],"names":["Corredor lateral esquerdo","Meio-espaço esquerdo","Corredor central","Meio-espaço direito","Corredor lateral direito"]},"phasesNote":"Fases com \"derive\" são calculadas a partir de outras: \"blend\" mistura duas fases (t = 0 → primeira, 1 → segunda); \"from\" move o bloco inteiro a partir de outra fase: a última linha vai para lineY (absoluto) ou sobe lineShift, as distâncias até ela são mantidas ou encurtadas por compress, shiftByBand soma por faixa, widthScale estreita e \"press\" soma para quem tem pressão embutida/instruída. wideDmLine (também no bloco médio) põe os alas da faixa de volante (WBL/WBR) na linha de defesa, a essa distância à frente dela; minGap mantém os demais pelo menos essa distância à frente da defesa. Regras de função com a chave da fase derivada entram como deslocamento extra (dx/dy)."}</script>
+  <script type="application/json" id="data-formations">{"laneX":{"L":8,"CL":35,"C":50,"CR":65,"R":92},"stLaneX":{"CL":40,"C":50,"CR":60},"bandY":{"GK":4,"D":22,"DM":34,"M":48,"AM":64,"ST":78},"slots":{"GK":{"band":"GK","lane":"C"},"DL":{"band":"D","lane":"L"},"DCL":{"band":"D","lane":"CL"},"DC":{"band":"D","lane":"C"},"DCR":{"band":"D","lane":"CR"},"DR":{"band":"D","lane":"R"},"WBL":{"band":"DM","lane":"L"},"DMCL":{"band":"DM","lane":"CL"},"DMC":{"band":"DM","lane":"C"},"DMCR":{"band":"DM","lane":"CR"},"WBR":{"band":"DM","lane":"R"},"ML":{"band":"M","lane":"L"},"MCL":{"band":"M","lane":"CL"},"MC":{"band":"M","lane":"C"},"MCR":{"band":"M","lane":"CR"},"MR":{"band":"M","lane":"R"},"AML":{"band":"AM","lane":"L"},"AMCL":{"band":"AM","lane":"CL"},"AMC":{"band":"AM","lane":"C"},"AMCR":{"band":"AM","lane":"CR"},"AMR":{"band":"AM","lane":"R"},"STCL":{"band":"ST","lane":"CL"},"STC":{"band":"ST","lane":"C"},"STCR":{"band":"ST","lane":"CR"}},"phases":{"pressao":{"label":"Pressão alta","withBall":false,"hint":"adversário saindo com a bola no terço dele","derive":{"from":"defendendo","lineShift":17,"shiftByBand":{"GK":5,"AM":2,"ST":3},"press":{"more":5,"less":-5},"pressShape":{"partnerGap":2,"partnerX":10,"wideAboveMid":2},"minGap":7},"ball":{"x":46,"y":86}},"defendendo":{"label":"Bloco médio","y":{"GK":6,"D":28,"DM":36,"M":45,"AM":52,"ST":57},"width":0.75,"wideDmLine":2,"minGap":7,"withBall":false,"hint":"sem a bola, bola no meio-campo","ball":{"x":50,"y":52}},"bloco_baixo":{"label":"Bloco baixo","withBall":false,"hint":"adversário no nosso terço final","derive":{"from":"defendendo","lineY":14,"compress":0.65,"shiftByBand":{"GK":-1,"ST":4},"widthScale":0.85,"wideDmLine":1,"minGap":6},"ball":{"x":50,"y":20}},"saindo":{"label":"Saída de bola","y":{"GK":4,"D":15,"DM":28,"M":42,"AM":56,"ST":70},"width":1.05,"cbSplit":{"2":[32,68],"3":[25,50,75]},"ball":{"x":54,"y":6},"withBall":true,"hint":"bola com GR/zagueiros"},"progressao":{"label":"Progressão","withBall":true,"hint":"bola no meio-campo","derive":{"blend":["saindo","ataque"],"t":0.45},"ball":{"x":50,"y":50}},"ataque":{"label":"No ataque","y":{"GK":10,"D":45,"DM":55,"M":66,"AM":78,"ST":88},"width":1,"ball":{"x":50,"y":80},"withBall":true,"hint":"bola no terço final"}},"defaultRoles":{"GK":["goalkeeper","D"],"DL":["full_back","S"],"DR":["full_back","S"],"DCL":["central_defender","D"],"DC":["central_defender","D"],"DCR":["central_defender","D"],"WBL":["wing_back","S"],"WBR":["wing_back","S"],"DMCL":["defensive_midfielder","S"],"DMC":["defensive_midfielder","D"],"DMCR":["defensive_midfielder","S"],"ML":["wide_midfielder","S"],"MR":["wide_midfielder","S"],"MCL":["central_midfielder","S"],"MC":["central_midfielder","S"],"MCR":["central_midfielder","S"],"AML":["winger","A"],"AMR":["winger","A"],"AMCL":["attacking_midfielder","S"],"AMC":["attacking_midfielder","S"],"AMCR":["attacking_midfielder","S"],"STCL":["advanced_forward","A"],"STC":["advanced_forward","A"],"STCR":["advanced_forward","A"]},"presets":[{"id":"4-4-2","label":"4-4-2","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"central_midfielder","duty":"D"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"MR","role":"winger","duty":"A"},{"slot":"STCL","role":"deep_lying_forward","duty":"S"},{"slot":"STCR","role":"advanced_forward","duty":"A"}]},{"id":"4-2-3-1-wide","label":"4-2-3-1 Wide (MC + AM aberto)","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"MCL","role":"deep_lying_playmaker","duty":"S"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMC","role":"attacking_midfielder","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-2-3-1-dm-wide","label":"4-2-3-1 DM Wide","players":[{"slot":"GK","role":"sweeper_keeper","duty":"S"},{"slot":"DL","role":"inverted_wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"A"},{"slot":"DMCL","role":"defensive_midfielder","duty":"S"},{"slot":"DMCR","role":"deep_lying_playmaker","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMC","role":"advanced_playmaker","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-3-3-dm-wide","label":"4-3-3 DM Wide","players":[{"slot":"GK","role":"sweeper_keeper","duty":"S"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"wing_back","duty":"A"},{"slot":"DMC","role":"half_back","duty":"D"},{"slot":"MCL","role":"mezzala","duty":"A"},{"slot":"MCR","role":"carrilero","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMR","role":"winger","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"4-1-4-1-dm-wide","label":"4-1-4-1 DM Wide","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"DMC","role":"anchor","duty":"D"},{"slot":"ML","role":"winger","duty":"A"},{"slot":"MCL","role":"box_to_box","duty":"S"},{"slot":"MCR","role":"advanced_playmaker","duty":"S"},{"slot":"MR","role":"winger","duty":"S"},{"slot":"STC","role":"pressing_forward","duty":"S"}]},{"id":"4-4-1-1","label":"4-4-1-1","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"full_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"DR","role":"full_back","duty":"S"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"ball_winning_midfielder","duty":"D"},{"slot":"MCR","role":"central_midfielder","duty":"S"},{"slot":"MR","role":"wide_midfielder","duty":"S"},{"slot":"AMC","role":"shadow_striker","duty":"A"},{"slot":"STC","role":"target_forward","duty":"S"}]},{"id":"3-5-2-wb","label":"3-5-2 com alas (WBL/WBR)","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DCL","role":"wide_centre_back","duty":"S"},{"slot":"DC","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"WBL","role":"wing_back","duty":"S"},{"slot":"DMC","role":"defensive_midfielder","duty":"D"},{"slot":"MCL","role":"central_midfielder","duty":"S"},{"slot":"MCR","role":"mezzala","duty":"A"},{"slot":"WBR","role":"wing_back","duty":"A"},{"slot":"STCL","role":"deep_lying_forward","duty":"S"},{"slot":"STCR","role":"advanced_forward","duty":"A"}]},{"id":"3-4-3","label":"3-4-3","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DC","role":"central_defender","duty":"D"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"ML","role":"wide_midfielder","duty":"S"},{"slot":"MCL","role":"central_midfielder","duty":"D"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"MR","role":"wide_midfielder","duty":"S"},{"slot":"AML","role":"inside_forward","duty":"A"},{"slot":"AMR","role":"inside_forward","duty":"A"},{"slot":"STC","role":"advanced_forward","duty":"A"}]},{"id":"5-2-1-2-wb","label":"5-2-1-2 WB","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"WBL","role":"wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DC","role":"central_defender","duty":"Co"},{"slot":"DCR","role":"central_defender","duty":"D"},{"slot":"WBR","role":"wing_back","duty":"S"},{"slot":"MCL","role":"deep_lying_playmaker","duty":"S"},{"slot":"MCR","role":"box_to_box","duty":"S"},{"slot":"AMC","role":"attacking_midfielder","duty":"A"},{"slot":"STCL","role":"advanced_forward","duty":"A"},{"slot":"STCR","role":"deep_lying_forward","duty":"S"}]},{"id":"4-3-1-2-diamond","label":"4-3-1-2 losango","players":[{"slot":"GK","role":"goalkeeper","duty":"D"},{"slot":"DL","role":"wing_back","duty":"S"},{"slot":"DCL","role":"central_defender","duty":"D"},{"slot":"DCR","role":"ball_playing_defender","duty":"D"},{"slot":"DR","role":"wing_back","duty":"S"},{"slot":"DMC","role":"defensive_midfielder","duty":"D"},{"slot":"MCL","role":"carrilero","duty":"S"},{"slot":"MCR","role":"mezzala","duty":"S"},{"slot":"AMC","role":"advanced_playmaker","duty":"A"},{"slot":"STCL","role":"advanced_forward","duty":"A"},{"slot":"STCR","role":"deep_lying_forward","duty":"S"}]}],"defaultPreset":"4-2-3-1-dm-wide","ballSide":{"note":"Bola de um lado (seletor 'Bola' na tela). Book of Roles (Carrilero): a formação é sempre relativa à bola; com a bola na esquerda do campo adversário, o time todo desliza um pouco para a esquerda. Sem a bola o deslocamento é maior e o lado oposto fecha para o meio (farTuck); com a bola é menor e o lado oposto fecha pouco. shift = fração de (x da bola − 50) somada a todos; gk = fração disso para o goleiro. Sem a bola: estimativa. Com a bola (0,25 e 0,1): ajuste por mínimos quadrados em 3 frames de ataque do FM23 com a bola na esquerda (Nizza x Milan, 3-4-2-1); erro médio em x de 9,2 para 8,0, e também melhora os frames de saída com a bola fora do centro.","x":{"L":20,"C":50,"R":80},"shift":{"sem":0.35,"com":0.25},"farTuck":{"sem":0.2,"com":0.1},"gk":0.4},"shownPhases":["saindo","progressao","ataque","pressao","defendendo","bloco_baixo"],"shownPhasesNote":"Fases exibidas no site, nesta ordem. Com bola: saída, progressão, ataque. Sem bola: pressão alta, bloco médio, bloco baixo. O motor calcula as 6.","phaseGroups":[{"id":"com","label":"Com bola","phases":["saindo","progressao","ataque"]},{"id":"sem","label":"Sem bola","phases":["pressao","defendendo","bloco_baixo"]}],"corridors":{"note":"Os 5 corredores verticais, pelas linhas da grande área e da pequena área (campo de 68 m): corredor lateral até a linha da grande área (13,84 m), meio-espaço até a linha da pequena área (11 m) e corredor central entre as linhas da pequena área (18,32 m). bounds em x normalizado 0–100, da esquerda para a direita do time que ataca para cima.","bounds":[20.35,36.53,63.47,79.65],"labels":["Lado E","Meio-esp. E","Centro","Meio-esp. D","Lado D"],"names":["Corredor lateral esquerdo","Meio-espaço esquerdo","Corredor central","Meio-espaço direito","Corredor lateral direito"]},"phasesNote":"Fases com \"derive\" são calculadas a partir de outras: \"blend\" mistura duas fases (t = 0 → primeira, 1 → segunda); \"from\" move o bloco inteiro a partir de outra fase: a última linha vai para lineY (absoluto) ou sobe lineShift, as distâncias até ela são mantidas ou encurtadas por compress, shiftByBand soma por faixa, widthScale estreita e \"press\" soma para quem tem pressão embutida/instruída. wideDmLine (também no bloco médio) põe os alas da faixa de volante (WBL/WBR) na linha de defesa, a essa distância à frente dela; minGap mantém os demais pelo menos essa distância à frente da defesa. Regras de função com a chave da fase derivada entram como deslocamento extra (dx/dy)."}</script>
   <script type="application/json" id="data-roles">{"goalkeeper":{"label":"Goleiro","en":"Goalkeeper","abbr":"GK","desc":"Goleiro tradicional: fica na área, defende chutes e cruzamentos.","slots":["GK"],"duties":{"D":{}}},"sweeper_keeper":{"label":"Goleiro Líbero","en":"Sweeper Keeper","abbr":"SK","desc":"Sai da área para cortar bolas longas e iniciar jogadas. D não se afasta muito da área; S fica logo fora dela; A sai bem longe. Sem a bola joga adiantado, cobrindo as costas da defesa (mais ainda na pressão alta); no bloco baixo, sem espaço atrás da defesa, fica no gol.","slots":["GK"],"duties":{"D":{"defendendo":{"dy":2},"pressao":{"dy":2},"bloco_baixo":{"dy":-2},"saindo":{"y":6},"ataque":{"y":12}},"S":{"defendendo":{"dy":4},"pressao":{"dy":4},"bloco_baixo":{"dy":-4},"saindo":{"y":8},"ataque":{"y":15}},"A":{"defendendo":{"dy":6},"pressao":{"dy":6},"bloco_baixo":{"dy":-6},"saindo":{"y":12},"ataque":{"y":20}}}},"central_defender":{"label":"Zagueiro Central","en":"Central Defender","abbr":"CD","desc":"D fica em linha com o parceiro; Stopper sobe para pressionar antes da área; Cobertura recua um pouco atrás da linha para varrer.","slots":["DCL","DC","DCR"],"duties":{"D":{"locked":["hold_position"]},"St":{"locked":["hold_position","close_down_more"],"defendendo":{"dy":3}},"Co":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-3},"ataque":{"dy":-3}}}},"ball_playing_defender":{"label":"Zagueiro com Bola","en":"Ball-Playing Defender","abbr":"BPD","desc":"Zagueiro que constrói: desde o FM20 sai jogando com a bola por padrão e conduz até o meio antes de passar. Sem a bola, igual ao zagueiro central.","slots":["DCL","DC","DCR"],"duties":{"D":{"locked":["hold_position"],"saindo":{"dy":3}},"St":{"locked":["hold_position","close_down_more"],"defendendo":{"dy":3},"saindo":{"dy":3}},"Co":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-3},"ataque":{"dy":-3},"saindo":{"dy":2}}}},"no_nonsense_cb":{"label":"Zagueiro Simples","en":"No-Nonsense Centre-Back","abbr":"NCB","desc":"Só afasta o perigo, sem risco. D fica em linha com o parceiro; Stopper sobe para pressionar; Cobertura recua um pouco.","slots":["DCL","DC","DCR"],"duties":{"D":{"locked":["hold_position"]},"Co":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-3},"ataque":{"dy":-3}},"St":{"locked":["hold_position","close_down_more"],"defendendo":{"dy":3}}}},"wide_centre_back":{"label":"Zagueiro Aberto","en":"Wide Centre-Back","abbr":"WCB","desc":"Zagueiro de linha de 3 que abre como lateral. D apoia por trás; S faz overlap/underlap; A avança com frequência e conduz.","slots":["DCL","DCR"],"requiresBack3":true,"duties":{"D":{"locked":["stay_wider","hold_position","cross_from_byline"]},"S":{"locked":["stay_wider"],"ataque":{"x":24,"y":53}},"A":{"locked":["stay_wider","cross_from_deep"],"ataque":{"x":20,"y":60}}}},"libero":{"label":"Líbero","en":"Libero","abbr":"LIB","desc":"Varre atrás da linha sem a bola (recua um pouco). S sobe ao meio-campo com a bola, como um construtor recuado; A tem liberdade quase total para avançar.","slots":["DCL","DC","DCR"],"duties":{"S":{"locked":["close_down_less"],"defendendo":{"dy":-3},"saindo":{"y":25},"ataque":{"y":52}},"A":{"locked":["close_down_less","get_further_forward"],"defendendo":{"dy":-3},"saindo":{"y":30},"ataque":{"y":62}}}},"full_back":{"label":"Lateral","en":"Full-Back","abbr":"FB","desc":"Defender é prioridade; avança quando o time precisa de largura. D sobe até a intermediária para cruzar de trás; A faz overlap e cruza.","slots":["DL","DR"],"duties":{"D":{"locked":["hold_position","cross_from_deep"],"saindo":{"y":22},"ataque":{"y":55}},"S":{"saindo":{"y":28},"progressao":{"dy":-6},"ataque":{"y":62}},"A":{"locked":["get_further_forward"],"saindo":{"y":32},"ataque":{"y":72}},"Au":{}}},"inverted_full_back":{"label":"Lateral Invertido","en":"Inverted Full-Back","abbr":"IFB","desc":"Lateral defensivo que fecha para dentro com a bola e vira um terceiro zagueiro na construção; os zagueiros deslizam para o outro lado.","slots":["DL","DR"],"duties":{"D":{"locked":["sit_narrower","hold_position"],"saindo":{"x":20,"y":15,"effects":["ifb_back_three"]},"ataque":{"x":26,"y":44}}}},"wing_back":{"label":"Ala","en":"Wing-Back","abbr":"WB","desc":"Sobe e desce o corredor. D fica mais atrás, mas ainda acima de um Lateral (S); S apoia o meio; A acompanha a linha de ataque dando largura.","slots":["DL","DR","WBL","WBR"],"duties":{"D":{"locked":["hold_position","run_wide","cross_from_deep"],"saindo":{"y":30},"ataque":{"y":70}},"S":{"locked":["get_further_forward","run_wide"],"saindo":{"y":32},"ataque":{"y":76}},"A":{"locked":["get_further_forward","run_wide","cross_from_byline"],"saindo":{"y":38},"ataque":{"x":5,"y":85}},"Au":{}}},"complete_wing_back":{"label":"Ala Completo","en":"Complete Wing-Back","abbr":"CWB","desc":"Lateral ofensivo: avança sempre que possível e entra no terço defensivo adversário.","slots":["DL","DR","WBL","WBR"],"duties":{"S":{"locked":["stay_wider","roam_from_position","get_further_forward","run_wide"],"saindo":{"y":34},"ataque":{"y":78}},"A":{"locked":["stay_wider","roam_from_position","get_further_forward","run_wide","cross_from_byline"],"saindo":{"y":38},"ataque":{"x":5,"y":85}}}},"inverted_wing_back":{"label":"Ala Invertido","en":"Inverted Wing-Back","abbr":"IWB","desc":"Alinha como lateral e fecha para dentro com a bola, na faixa de volante. D segura a posição ali; S vira opção de passe no meio; A avança por dentro. No FM23 só inverte se o slot de volante do seu lado estiver livre e houver um ponta/meia aberto à frente dele; senão, age como Ala.","slots":["DL","DR","WBL","WBR"],"duties":{"D":{"locked":["sit_narrower","hold_position","cut_inside"],"saindo":{"x":35,"y":28,"effects":["fullback_hold"]},"ataque":{"x":36,"y":50}},"S":{"locked":["sit_narrower","roam_from_position","cut_inside"],"saindo":{"x":35,"y":32,"effects":["fullback_hold"]},"ataque":{"x":38,"y":63}},"A":{"locked":["sit_narrower","roam_from_position","get_further_forward","cut_inside"],"saindo":{"x":35,"y":36,"effects":["fullback_hold"]},"ataque":{"x":35,"y":70}},"Au":{}},"needsFreeSlot":{"L":["DMCL"],"R":["DMCR"],"fallbackRole":"wing_back"},"needsOccupiedSlot":{"L":["ML","AML"],"R":["MR","AMR"],"fallbackRole":"wing_back"}},"no_nonsense_fb":{"label":"Lateral Simples","en":"No-Nonsense Full-Back","abbr":"NFB","desc":"Quase só defende; raramente passa do meio-campo.","slots":["DL","DR"],"duties":{"D":{"locked":["hold_position"],"saindo":{"y":18},"ataque":{"y":45}}}},"defensive_midfielder":{"label":"Volante","en":"Defensive Midfielder","abbr":"DM","desc":"Protege a linha defensiva. D fica logo à frente da linha sem a bola, mas sai para pressionar mais longe que o Âncora; com a bola fica uns 10 acima dos zagueiros. S fica mais perto da linha do meio.","slots":["DMCL","DMC","DMCR"],"duties":{"D":{"locked":["hold_position"],"defendendo":{"dy":-2},"saindo":{"y":24},"ataque":{"y":56}},"S":{"saindo":{"y":30},"ataque":{"y":58}}}},"deep_lying_playmaker":{"label":"Construtor Recuado","en":"Deep-Lying Playmaker","abbr":"DLP","desc":"Cria de trás, entre a defesa e o meio. D fica e passa; S conduz a bola para fora da defesa.","slots":["DMCL","DMC","DMCR","MCL","MC","MCR"],"duties":{"D":{"locked":["hold_position","close_down_less"],"saindo":{"if":"dlp_drop","onlyBands":["DM"],"x":50,"y":15,"effects":["split_cbs_wide"],"else":{"byBand":{"M":{"dy":-5}}}},"ataque":{"byBand":{"DM":{"dy":-1},"M":{"dy":-6}}}},"S":{"locked":["hold_position"],"saindo":{"byBand":{"DM":{"dy":0},"M":{"dy":-4}}},"ataque":{"byBand":{"DM":{"dy":5},"M":{"dy":-3}}}}}},"anchor":{"label":"Âncora","en":"Anchor","abbr":"A","desc":"Fica parado entre a defesa e o meio; não avança nem recua como zagueiro. Com a bola no campo adversário acompanha o time, uns 10 acima dos zagueiros.","slots":["DMCL","DMC","DMCR"],"duties":{"D":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-4},"saindo":{"y":26},"ataque":{"y":55}}}},"half_back":{"label":"Meia-Defensivo Recuado","en":"Half-Back","abbr":"HB","desc":"Recua entre os zagueiros, que abrem, formando uma linha de 3; protege logo acima da linha sem a bola. No ataque sobe só um pouco à frente dos zagueiros; com Alas em Apoio/Ataque chega ao terço adversário.","slots":["DMCL","DMC","DMCR"],"duties":{"D":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-3},"saindo":{"x":50,"y":15,"effects":["split_cbs_wide"]},"ataque":{"x":50,"y":50,"effects":["hb_push_with_wingbacks"]}}}},"ball_winning_midfielder":{"label":"Recuperador","en":"Ball-Winning Midfielder","abbr":"BWM","desc":"Pressiona para recuperar a bola. D recupera à frente da linha defensiva; S pressiona mais alto. Não segura posição.","slots":["DMCL","DMC","DMCR","MCL","MC","MCR"],"duties":{"D":{"locked":["hold_position","close_down_more"],"defendendo":{"dy":-1},"ataque":{"byBand":{"DM":{"dy":1},"M":{"dy":-4}}}},"S":{"locked":["close_down_more"],"defendendo":{"dy":4},"ataque":{"dy":2}}}},"regista":{"label":"Regista","en":"Regista","abbr":"REG","desc":"Construtor recuado com muito mais liberdade: dita o jogo de trás e se move sem posição fixa.","slots":["DMCL","DMC","DMCR"],"duties":{"S":{"locked":["roam_from_position"],"saindo":{"y":30},"ataque":{"y":74}}}},"roaming_playmaker":{"label":"Construtor Móvel","en":"Roaming Playmaker","abbr":"RPM","desc":"Pega a bola atrás e a leva adiante por todo o meio-campo, chegando até a entrada da área adversária.","slots":["DMCL","DMC","DMCR","MCL","MC","MCR"],"duties":{"S":{"locked":["roam_from_position"],"saindo":{"dy":2},"ataque":{"y":74}}}},"segundo_volante":{"label":"Segundo Volante","en":"Segundo Volante","abbr":"VOL","desc":"Volante que chega atrasado na área. S escolhe quando chegar; A chega com frequência e finaliza de fora.","slots":["DMCL","DMC","DMCR"],"duties":{"S":{"ataque":{"y":70}},"A":{"locked":["get_further_forward"],"saindo":{"y":34},"progressao":{"dy":12},"ataque":{"y":80}}}},"central_midfielder":{"label":"Médio Centro","en":"Central Midfielder","abbr":"CM","desc":"Meio-campista de ligação. D joga recuado; S equilibra; A avança para o terço final. Automático muda conforme a mentalidade.","slots":["MCL","MC","MCR"],"duties":{"D":{"locked":["hold_position","close_down_less"],"defendendo":{"dy":-3},"saindo":{"dy":-2},"ataque":{"dy":-6}},"S":{},"A":{"locked":["get_further_forward"],"saindo":{"dy":3,"withSlots":{"slots":["DMC","DMCL","DMCR"],"add":{"dy":9,"x":31}}},"ataque":{"dy":8}},"Au":{}}},"box_to_box":{"label":"Box-to-Box","en":"Box-to-Box Midfielder","abbr":"BBM","desc":"Cobre o campo todo: volta para ajudar a defesa e chega atrasado na área. Deambular embutido.","slots":["MCL","MC","MCR"],"duties":{"S":{"locked":["roam_from_position"],"ataque":{"y":78},"defendendo":{"dy":-2}}}},"advanced_playmaker":{"label":"Construtor Avançado","en":"Advanced Playmaker","abbr":"AP","desc":"Busca espaço entre o meio e a defesa adversária e recua para receber e criar. S fica entre as linhas; A faz uma corrida atrasada contra a defesa. Aberto, fecha para o meio no terço final.","slots":["MCL","MC","MCR","AMCL","AMC","AMCR","AML","AMR"],"duties":{"S":{"saindo":{"byBand":{"AM":{"dy":-6},"M":{"dy":-2}},"ifSideEmpty":{"L":["ML","AML"],"R":["MR","AMR"],"bands":["AM"],"add":{"x":25}},"lateral":6,"withSlots":{"slots":["DMC","DMCL","DMCR"],"bands":["M"],"add":{"dy":4,"x":31}}},"ataque":{"dy":2,"lateral":6,"byBand":{"AM":{"dy":-4}},"byLane":{"wide":{"x":30}}}},"A":{"saindo":{"byBand":{"AM":{"dy":-3},"M":{"dy":0}},"lateral":6,"withSlots":{"slots":["DMC","DMCL","DMCR"],"bands":["M"],"add":{"dy":6,"x":31}}},"ataque":{"dy":6,"lateral":6,"byBand":{"AM":{"dy":4}},"byLane":{"wide":{"x":30}}}}}},"mezzala":{"label":"Mezzala","en":"Mezzala","abbr":"MEZ","desc":"Meia que atua no meio-espaço (entre o centro e a ponta), mais alto que a linha do meio e com menos obrigação defensiva.","slots":["MCL","MC","MCR"],"duties":{"S":{"locked":["stay_wider","roam_from_position","get_further_forward","move_into_channels"],"saindo":{"x":31,"withSlots":{"slots":["DMC","DMCL","DMCR"],"add":{"dy":6}}},"ataque":{"x":32,"y":74}},"A":{"locked":["stay_wider","roam_from_position","get_further_forward","move_into_channels"],"saindo":{"x":28,"withSlots":{"slots":["DMC","DMCL","DMCR"],"add":{"dy":6}}},"ataque":{"x":30,"y":80}}}},"carrilero":{"label":"Carrilero","en":"Carrilero","abbr":"CAR","desc":"Carregador lateral: cobre o corredor entre o centro e a ponta e liga defesa e meio, com corridas laterais, sem vir na vertical. No ataque fica um pouco à frente de um Médio Centro (Apoio), sem entrar na área.","slots":["MCL","MC","MCR"],"duties":{"S":{"locked":["stay_wider"],"saindo":{"x":38,"lateral":8},"ataque":{"x":35,"y":70,"lateral":8}}}},"wide_midfielder":{"label":"Médio Ala","en":"Wide Midfielder","abbr":"WM","desc":"O meia aberto do 4-4-2. D cobre a defesa e cruza de trás; S fica no meio-espaço na saída e no ataque; A sobe e cruza rápido.","slots":["ML","MR"],"duties":{"D":{"locked":["hold_position","cross_from_deep","close_down_less"],"defendendo":{"dy":-3},"ataque":{"y":58}},"S":{"saindo":{"x":22},"ataque":{"x":24,"y":72}},"A":{"locked":["get_further_forward"],"saindo":{"y":48},"ataque":{"y":76}},"Au":{}}},"winger":{"label":"Extremo","en":"Winger","abbr":"W","desc":"Cola na linha lateral e ataca a linha de fundo. S cruza mais cedo; A ataca a defesa.","slots":["ML","MR","AML","AMR"],"duties":{"S":{"locked":["stay_wider","run_wide"],"saindo":{"x":6},"ataque":{"x":6,"y":78}},"A":{"locked":["stay_wider","get_further_forward","run_wide","cross_from_byline"],"saindo":{"x":6},"ataque":{"x":5,"y":86}}}},"wide_playmaker":{"label":"Construtor Aberto","en":"Wide Playmaker","abbr":"WP","desc":"Com a bola, S fecha para o meio-campo e cria; A ocupa o espaço entre o meio e o ataque.","slots":["ML","MR"],"duties":{"S":{"locked":["sit_narrower","roam_from_position","cut_inside"],"saindo":{"x":25},"ataque":{"x":30,"y":68}},"A":{"locked":["sit_narrower","roam_from_position","cut_inside"],"saindo":{"x":25},"ataque":{"x":30,"y":76}}}},"defensive_winger":{"label":"Extremo Defensivo","en":"Defensive Winger","abbr":"DW","desc":"Pressiona o ponta adversário. D é um escudo para a defesa; S é um ponta tradicional com menos obrigação defensiva.","slots":["ML","MR"],"duties":{"D":{"locked":["hold_position","run_wide","cross_from_deep","close_down_more"],"defendendo":{"dy":-10},"ataque":{"y":70}},"S":{"locked":["stay_wider","run_wide","close_down_more"],"defendendo":{"dy":-2},"ataque":{"y":74}}}},"inverted_winger":{"label":"Extremo Invertido","en":"Inverted Winger","abbr":"IW","desc":"Corta para o meio entre as linhas para abrir o corredor ao lateral. A ataca mais a defesa.","slots":["ML","MR","AML","AMR"],"duties":{"S":{"locked":["cut_inside"],"ataque":{"x":28,"y":78}},"A":{"locked":["get_further_forward","cut_inside"],"ataque":{"x":30,"y":84}}}},"attacking_midfielder":{"label":"Meia Ofensivo","en":"Attacking Midfielder","abbr":"AM","desc":"Joga à frente do meio. S fica nos bolsões para ligar o jogo; A também aparece na área. Na saída de bola fica abaixo do atacante e só o alcança no terço final (medido no FM23).","slots":["AMCL","AMC","AMCR"],"duties":{"S":{"saindo":{"dy":-4},"ataque":{"dy":-4}},"A":{"locked":["get_further_forward"],"saindo":{"dy":-2},"ataque":{"dy":6}}}},"shadow_striker":{"label":"Segundo Atacante","en":"Shadow Striker","abbr":"SS","desc":"Finalizador vindo de trás: recua um pouco na construção para ajudar a passar pelo meio, depois avança agressivamente; pressiona da frente.","slots":["AMCL","AMC","AMCR"],"duties":{"A":{"locked":["roam_from_position","get_further_forward","close_down_more","move_into_channels"],"defendendo":{"dy":3},"saindo":{"y":46},"progressao":{"dy":-8},"ataque":{"y":86}}}},"enganche":{"label":"Enganche","en":"Enganche","abbr":"EG","desc":"Ponto fixo de ligação entre meio e ataque: se movimenta pouco e quase não defende.","slots":["AMCL","AMC","AMCR"],"duties":{"S":{"locked":["hold_position"],"defendendo":{"dy":4},"ataque":{"y":72}}}},"trequartista":{"label":"Trequartista","en":"Trequartista","abbr":"T","desc":"Entre o atacante e o meio, quase sem defender. Na saída recua fundo para receber (mais que o Enganche); fora da bola, procura espaço livre e abre para os lados.","slots":["AMCL","AMC","AMCR","AML","AMR","STCL","STC","STCR"],"duties":{"A":{"locked":["roam_from_position","close_down_less","move_into_channels"],"defendendo":{"dy":5},"saindo":{"y":40},"ataque":{"byLane":{"wide":{"x":24}}}}}},"inside_forward":{"label":"Atacante Interior","en":"Inside Forward","abbr":"IF","desc":"Parte da ponta em diagonal para o centro e a área, usando o pé contrário. A vira quase um atacante a mais.","slots":["AML","AMR"],"duties":{"S":{"locked":["cut_inside"],"ataque":{"x":26,"y":82}},"A":{"locked":["get_further_forward","cut_inside"],"ataque":{"x":32,"y":88}}}},"raumdeuter":{"label":"Raumdeuter","en":"Raumdeuter","abbr":"RMD","desc":"\"Intérprete do espaço\": procura bolsões, abertos ou por dentro, para aparecer no terço final. Não defende.","slots":["AML","AMR"],"duties":{"A":{"locked":["sit_narrower","roam_from_position","get_further_forward"],"defendendo":{"dy":3},"ataque":{"x":30,"y":90}}}},"wide_target_forward":{"label":"Pivô Aberto","en":"Wide Target Forward","abbr":"WTF","desc":"Referência física pelo lado, recebendo bolas longas. A ataca a área depois de escorar.","slots":["AML","AMR"],"duties":{"S":{"locked":["hold_position"],"ataque":{"x":10,"y":80}},"A":{"locked":["get_further_forward"],"ataque":{"x":16,"y":88}}}},"advanced_forward":{"label":"Avançado","en":"Advanced Forward","abbr":"AF","desc":"Referência do ataque: joga na última linha e persegue a bola, pressionando menos que o atacante de pressão.","slots":["STCL","STC","STCR"],"duties":{"A":{"locked":["roam_from_position","get_further_forward","move_into_channels"],"defendendo":{"dy":6},"saindo":{"y":76},"ataque":{"y":92}}}},"complete_forward":{"label":"Atacante Completo","en":"Complete Forward","abbr":"CF","desc":"Faz de tudo: segura, cria e finaliza, com liberdade de movimento. S cria mais; A finaliza mais.","slots":["STCL","STC","STCR"],"duties":{"S":{"locked":["roam_from_position","move_into_channels"],"saindo":{"y":60},"ataque":{"y":82}},"A":{"locked":["roam_from_position","move_into_channels"],"ataque":{"y":90}}}},"deep_lying_forward":{"label":"Atacante Recuado","en":"Deep-Lying Forward","abbr":"DLF","desc":"Recua para ligar o meio ao ataque. A também procura posições de finalização.","slots":["STCL","STC","STCR"],"duties":{"S":{"locked":["roam_from_position","move_into_channels"],"saindo":{"y":56},"ataque":{"y":78}},"A":{"locked":["roam_from_position","move_into_channels"],"saindo":{"y":60},"ataque":{"y":84}}}},"false_nine":{"label":"Falso 9","en":"False Nine","abbr":"F9","desc":"Atacante que recua até o meio para arrastar zagueiros e abrir espaço.","slots":["STCL","STC","STCR"],"duties":{"S":{"saindo":{"y":54},"ataque":{"y":72}}}},"poacher":{"label":"Matador","en":"Poacher","abbr":"P","desc":"Vive na última linha, buscando romper a defesa e finalizar. Não participa da construção.","slots":["STCL","STC","STCR"],"duties":{"A":{"locked":["get_further_forward"],"defendendo":{"dy":6},"ataque":{"y":91}}}},"pressing_forward":{"label":"Atacante de Pressão","en":"Pressing Forward","abbr":"PF","desc":"A primeira linha de defesa: pressiona quem tem a bola e é dos poucos atacantes que voltam para defender no próprio campo. D fica mais recuado e pressiona os volantes; A pressiona e também finaliza como avançado.","slots":["STCL","STC","STCR"],"duties":{"D":{"locked":["hold_position","close_down_more"],"defendendo":{"dy":-4},"bloco_baixo":{"dy":-4},"saindo":{"y":62},"ataque":{"y":82}},"S":{"locked":["close_down_more"],"bloco_baixo":{"dy":-4},"saindo":{"y":62},"ataque":{"y":86}},"A":{"locked":["roam_from_position","get_further_forward","close_down_more","move_into_channels"],"defendendo":{"dy":2},"bloco_baixo":{"dy":-4},"ataque":{"y":90}}}},"target_forward":{"label":"Pivô","en":"Target Forward","abbr":"TF","desc":"Referência física: recua para segurar a bola e escorar (como o Atacante Recuado). A também busca espaço para finalizar.","slots":["STCL","STC","STCR"],"duties":{"S":{"saindo":{"y":56},"ataque":{"y":86}},"A":{"locked":["get_further_forward"],"saindo":{"y":60},"ataque":{"y":90}}}}}</script>
   <script type="application/json" id="data-instructions">{"mentality":{"label":"Mentalidade","en":"Mentality","default":3,"options":[{"label":"Muito Defensiva","en":"Very Defensive","dy":-8},{"label":"Defensiva","en":"Defensive","dy":-5},{"label":"Cautelosa","en":"Cautious","dy":-2},{"label":"Equilibrada","en":"Balanced","dy":0},{"label":"Positiva","en":"Positive","dy":2},{"label":"Ofensiva","en":"Attacking","dy":5},{"label":"Muito Ofensiva","en":"Very Attacking","dy":8}]},"defensiveLine":{"label":"Linha defensiva","en":"Defensive Line","default":2,"options":[{"label":"Muito mais baixa","en":"Much Deeper","y":18},{"label":"Mais baixa","en":"Deeper","y":23},{"label":"Padrão","en":"Standard","y":28},{"label":"Mais alta","en":"Higher","y":33},{"label":"Muito mais alta","en":"Much Higher","y":38}]},"lineOfEngagement":{"label":"Linha de pressão","en":"Line of Engagement","default":1,"options":[{"label":"Bloco baixo","en":"Low Block","dy":-8},{"label":"Bloco médio","en":"Mid Block","dy":0},{"label":"Pressão alta","en":"High Press","dy":8}]},"widthInPossession":{"label":"Largura com bola","en":"Attacking Width","default":2,"options":[{"label":"Bem estreita","en":"Much Narrower","factor":0.8},{"label":"Estreita","en":"Narrower","factor":0.9},{"label":"Padrão","en":"Standard","factor":1},{"label":"Larga","en":"Wider","factor":1.08},{"label":"Bem larga","en":"Much Wider","factor":1.15}]},"defensiveWidth":{"label":"Obrigar a jogar","en":"Force Opposition","note":"FM23 trocou a Largura defensiva por instruções de armadilha de pressão fora do próprio terço (página oficial da SI): obrigar a jogar por fora (estreita o time e empurra o adversário para os lados) ou por dentro (abre o time e empurra para o meio). O nome 'Obrigar a jogar por fora' vem de um print do jogo do usuário (FM23 em português de Portugal); 'por dentro' segue o mesmo padrão. O fator de largura é estimativa.","default":1,"options":[{"label":"Obrigar a jogar por fora","en":"Force Opposition Outside","factor":0.65},{"label":"Nenhuma","en":"None","factor":0.75},{"label":"Obrigar a jogar por dentro","en":"Force Opposition Inside","factor":0.85}]},"crosses":{"label":"Cruzamentos","en":"Crosses","note":"FM23 (página oficial da SI): 'set your players to be narrow and defend the cross, or ask your full-backs to stop the cross at the source'. Vale no bloco baixo (perto do próprio gol). Os deslocamentos são estimativa.","default":0,"phases":["bloco_baixo"],"effects":{"stop":{"wideOut":6},"invite":{"allIn":5}},"options":[{"label":"Padrão","en":"Default"},{"label":"Impedir cruzamentos","en":"Stop Crosses","run":"stop"},{"label":"Convidar cruzamentos (fechar por dentro)","en":"Invite Crosses","run":"invite"}]},"runsLeft":{"label":"Corridas pelo lado esquerdo","en":"Overlap/Underlap Left","default":0,"options":[{"label":"Nenhuma","en":"None"},{"label":"Overlap","en":"Overlap Left","run":"overlap"},{"label":"Underlap","en":"Underlap Left","run":"underlap"}]},"runsRight":{"label":"Corridas pelo lado direito","en":"Overlap/Underlap Right","default":0,"options":[{"label":"Nenhuma","en":"None"},{"label":"Overlap","en":"Overlap Right","run":"overlap"},{"label":"Underlap","en":"Underlap Right","run":"underlap"}]},"flankRuns":{"note":"Vale para o defensor mais recuado do corredor (lateral ou ala) daquele lado, só nas fases com bola. Book of Roles: com overlap/underlap o lateral (S) fica perto da linha do meio; o Ala Invertido com overlap desce por fora quando o time controla o terço adversário (captura da p. 27: x ~20). outsideTo/insideTo são x do lado esquerdo (espelhado à direita): no máximo / no mínimo esse x.","exclude":["inverted_full_back"],"overlap":{"label":"faz overlap (por fora)","saindo":{"dy":4},"ataque":{"dy":6,"outsideTo":14}},"underlap":{"label":"faz underlap (por dentro)","saindo":{"dy":4},"ataque":{"dy":6,"insideTo":26}}},"flags":{"dlp_drop":{"label":"Construtor Recuado (D) no meio-defensivo recua entre os DCs","default":false}},"engine":{"collisionMinDist":6,"collisionIterations":5,"collisionAspect":[0.68,1.05],"clamp":[2,98],"insideDefault":8,"autoDutyByMentality":["D","D","S","S","S","A","A"],"defLineWithBallFactor":1,"pressMargin":0,"outfieldMinY":8}}</script>
   <script type="application/json" id="data-player-instructions">{"groups":{"com_bola":"Com a bola","sem_bola":"Sem a bola"},"instructions":{"get_further_forward":{"label":"Avançar mais","en":"Get Further Forward","group":"com_bola","excludes":["hold_position"],"notBands":["GK"],"phases":{"saindo":{"dy":3},"ataque":{"dy":6}}},"hold_position":{"label":"Manter posição","en":"Hold Position","group":"com_bola","excludes":["get_further_forward","roam_from_position"],"notBands":["GK"],"phases":{"saindo":{"dy":-2},"ataque":{"dy":-8}}},"roam_from_position":{"label":"Deambular (sair da posição)","en":"Roam From Position","group":"com_bola","excludes":["hold_position"],"notBands":["GK","D"],"phases":{"saindo":{"roam":6},"ataque":{"roam":8}}},"stay_wider":{"label":"Abrir mais","en":"Stay Wider","group":"com_bola","excludes":["sit_narrower"],"notBands":["GK"],"sides":["L","R"],"phases":{"saindo":{"outside":4,"touchline":5},"ataque":{"outside":6,"touchline":4}},"note":"Abertos (DL/DR, WB, ML/MR, AML/AMR) colam na linha lateral; os demais abrem um pouco."},"sit_narrower":{"label":"Fechar mais (jogar por dentro)","en":"Sit Narrower","group":"com_bola","excludes":["stay_wider"],"notBands":["GK"],"sides":["L","R"],"phases":{"saindo":{"inside":4},"ataque":{"inside":7}}},"cut_inside":{"label":"Cortar para dentro com a bola","en":"Cut Inside With Ball","group":"com_bola","excludes":["run_wide"],"lanes":["L","R"],"notBands":["GK"],"phases":{"ataque":{"inside":5}}},"run_wide":{"label":"Correr pela lateral com a bola","en":"Run Wide With Ball","group":"com_bola","excludes":["cut_inside"],"lanes":["L","R"],"notBands":["GK"],"phases":{"ataque":{"outside":4}}},"move_into_channels":{"label":"Mover-se para os corredores","en":"Move Into Channels","group":"com_bola","bands":["M","AM","ST"],"phases":{"saindo":{"outside":5,"centerSpread":12,"wideInside":4},"ataque":{"outside":10,"centerSpread":18,"wideInside":6}},"note":"Centrais (CL/CR) abrem para o corredor; no slot central vira zona horizontal (os dois lados); abertos fecham para o corredor por dentro."},"cross_from_byline":{"label":"Cruzar da linha de fundo","en":"Cross From Byline","group":"com_bola","excludes":["cross_from_deep"],"lanes":["L","R"],"notBands":["GK"],"phases":{"ataque":{"dy":3}}},"cross_from_deep":{"label":"Cruzar de trás","en":"Cross From Deep","group":"com_bola","excludes":["cross_from_byline"],"lanes":["L","R"],"notBands":["GK"],"phases":{"ataque":{"dy":-5}}},"close_down_more":{"label":"Pressionar com mais urgência","en":"Trigger Press More","group":"sem_bola","excludes":["close_down_less"],"notBands":["GK"],"phases":{"defendendo":{"dy":3}}},"close_down_less":{"label":"Pressionar com menos urgência","en":"Trigger Press Less","group":"sem_bola","excludes":["close_down_more"],"notBands":["GK"],"phases":{"defendendo":{"dy":-3}}}}}</script>
@@ -2252,6 +2288,63 @@ svg.pitch.editing { touch-action: none; }
     };
   }
 
+  /** Forma nominal pelos slots ocupados (faixas com jogador), ex.: 4-2-3-1. Não altera posições. */
+  function slotShape(players) {
+    var counts = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 };
+    (players || []).forEach(function (p) {
+      if (counts[p.band] != null) counts[p.band]++;
+    });
+    return ['D', 'DM', 'M', 'AM', 'ST'].map(function (b) { return counts[b]; }).filter(function (n) { return n > 0; }).join('-');
+  }
+
+  /**
+   * Notas de visualização da fase: fallback de função e mudanças automáticas de forma.
+   * Lê só jogadores já calculados; não altera x/y nem o restante do pipeline.
+   */
+  function phaseNotes(players, phase, data) {
+    var notes = [];
+    var roles = (data && data.roles) || {};
+    (players || []).forEach(function (p) {
+      if (!p.fallback) return;
+      var from = roles[p.role], to = roles[p.fallback];
+      var why = p.fallbackWhy === 'no_wide_ahead' ? 'sem ponta/meia aberto à frente' : 'volantes ocupados';
+      notes.push({
+        kind: 'fallback',
+        slot: p.slot,
+        text: ((from && from.abbr) || p.role) + '-' + p.duty + ' age como ' + ((to && to.label) || p.fallback) + ' (' + why + ')'
+      });
+    });
+    var formations = data && data.formations;
+    var withBall = formations ? isWithBall(formations, phase) : false;
+    var nominal = slotShape(players);
+    var effective = teamShape(players).shape;
+    if (phase === 'pressao') {
+      var st = players.filter(function (p) { return p.band === 'ST'; });
+      var amc = players.filter(function (p) {
+        return p.band === 'AM' && (p.side === 'C' || p.lane === 'CL' || p.lane === 'CR');
+      });
+      if (st.length === 1 && amc.length === 1) {
+        notes.push({
+          kind: 'pressShape',
+          text: nominal !== effective
+            ? 'Pressão: ' + nominal + ' → ' + effective
+            : 'Pressão: meia central sobe ao lado do atacante · estrutura ' + effective
+        });
+      }
+    }
+    if (!withBall) {
+      var wbs = players.filter(function (p) { return p.band === 'DM' && (p.lane === 'L' || p.lane === 'R'); });
+      var cbs = players.filter(function (p) { return p.band === 'D' && p.lane !== 'L' && p.lane !== 'R'; });
+      if (wbs.length && cbs.length) {
+        var line = Math.min.apply(null, cbs.map(function (p) { return p.y; }));
+        if (wbs.every(function (w) { return Math.abs(w.y - line) <= 3.5; }) && nominal !== effective) {
+          notes.push({ kind: 'backFive', text: 'Sem a bola: alas na linha de defesa · estrutura ' + effective });
+        }
+      }
+    }
+    return notes;
+  }
+
   /** Retorna uma cópia de roles com o override gravado em role/duty/fase. */
   function applyOverride(roles, roleKey, duty, phase, patch) {
     var next = JSON.parse(JSON.stringify(roles));
@@ -2276,6 +2369,7 @@ svg.pitch.editing { touch-action: none; }
     evaluateBalance: evaluateBalance, suggestRoles: suggestRoles, opponentCache: opponentCache, tacticalAlerts: tacticalAlerts,
     corridorOf: corridorOf, corridorCounts: corridorCounts,
     structureScores: structureScores, movementOptions: movementOptions, movementList: movementList, movementLinks: movementLinks,
+    slotShape: slotShape, phaseNotes: phaseNotes,
     OPP_PHASES: OPP_PHASES
   };
 });
@@ -2298,7 +2392,7 @@ svg.pitch.editing { touch-action: none; }
 
   var data = null, baseRoles = null, lastComputed = null;
   var state = null;
-  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'main', selectedSlot: null, piOpen: null, info: {}, suggestion: null, undo: null };
+  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'none', layout: 'focus', selectedSlot: null, pitchSel: null, piOpen: null, info: {}, suggestion: null, undo: null };
   var anim = { on: false, step: 0, timer: null };
   var drag = null;
 
@@ -2476,12 +2570,25 @@ svg.pitch.editing { touch-action: none; }
     return p;
   }
 
-  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves }); }
+  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves, layout: ui.layout }); }
 
-  /** Fases exibidas (formations.json → shownPhases). O motor calcula as 6; o site mostra só estas. */
+  /** Fases exibidas (formations.json → shownPhases). Padrão: as 6 fases do motor. */
   function shownPhases() {
     var list = (data.formations.shownPhases || E.PHASES).filter(function (ph) { return E.PHASES.indexOf(ph) >= 0; });
     return list.length ? list : E.PHASES;
+  }
+  function phaseGroups() {
+    var groups = data.formations.phaseGroups;
+    if (Array.isArray(groups) && groups.length) return groups;
+    return [
+      { id: 'com', label: 'Com bola', phases: shownPhases().filter(function (ph) { return E.isWithBall(data.formations, ph); }) },
+      { id: 'sem', label: 'Sem bola', phases: shownPhases().filter(function (ph) { return !E.isWithBall(data.formations, ph); }) }
+    ];
+  }
+  function pitchLabel(cp) {
+    var roleKey = cp.fallback || cp.role;
+    var r = data.roles[roleKey] || data.roles[cp.role];
+    return (r ? r.abbr : '?') + '-' + cp.duty;
   }
   function corridorCfg() {
     var c = data.formations.corridors || {};
@@ -2502,6 +2609,7 @@ svg.pitch.editing { touch-action: none; }
       state.presetId = pr.id;
       state.players = clone(pr.players).map(fixPlayer);
       ui.selectedSlot = null;
+      ui.pitchSel = null;
       renderAll();
       toast('Formação ' + pr.label + ' aplicada.');
     });
@@ -2509,31 +2617,54 @@ svg.pitch.editing { touch-action: none; }
     buildTIForm();
     buildOppForm();
 
-    var tabs = $('tabs'), fields = $('fields');
-    shownPhases().forEach(function (ph) {
-      var label = data.formations.phases[ph].label;
-      var tab = el('button', { class: 'tab', role: 'tab', 'data-phase': ph }, label);
-      tab.addEventListener('click', function () { ui.tab = ph; syncTabs(); saveState(); });
-      tabs.appendChild(tab);
+    var tabs = $('tabs'), fields = $('fields'), strip = $('phaseStrip');
+    phaseGroups().forEach(function (group) {
+      var box = el('div', { class: 'phase-group', 'data-group': group.id });
+      box.appendChild(el('div', { class: 'phase-group-label' }, group.label));
+      var row = el('div', { class: 'phase-thumbs' });
+      group.phases.forEach(function (ph) {
+        if (shownPhases().indexOf(ph) < 0) return;
+        var label = data.formations.phases[ph].label;
+        var tab = el('button', { class: 'tab', role: 'tab', 'data-phase': ph }, label);
+        tab.addEventListener('click', function () { ui.tab = ph; syncTabs(); renderFields(); saveState(); });
+        tabs.appendChild(tab);
 
-      var card = el('section', { class: 'field-card', 'data-phase': ph });
-      var h = el('h3', null, label);
-      h.appendChild(el('span', null, (data.formations.phases[ph].hint || '') + ' · ataca ↑'));
-      card.appendChild(h);
-      card.appendChild(el('p', { class: 'shape-line', id: 'shape-' + ph }));
-      card.appendChild(el('div', { class: 'scores', id: 'scores-' + ph }));
-      card.appendChild(el('p', { class: 'opp-line', id: 'oppline-' + ph }));
-      var svg = svgEl('svg', { class: 'pitch', id: 'pitch-' + ph, role: 'img', 'aria-label': 'Campo — ' + label });
-      svg.dataset.phase = ph;
-      card.appendChild(svg);
-      card.appendChild(el('p', { class: 'info', id: 'info-' + ph }, 'Passe o mouse ou toque num jogador para ver detalhes.'));
-      fields.appendChild(card);
-      buildPitch(svg);
+        var thumb = el('button', { class: 'phase-thumb', type: 'button', 'data-phase': ph, 'aria-label': label });
+        thumb.appendChild(el('span', { class: 'phase-thumb-label' }, label));
+        var mini = svgEl('svg', { class: 'pitch mini', id: 'thumb-' + ph, role: 'img', 'aria-hidden': 'true' });
+        mini.dataset.phase = ph;
+        thumb.appendChild(mini);
+        thumb.addEventListener('click', function () { ui.tab = ph; syncTabs(); renderFields(); saveState(); });
+        row.appendChild(thumb);
+        buildPitch(mini);
+
+        var card = el('section', { class: 'field-card', 'data-phase': ph });
+        var h = el('h3', null, label);
+        h.appendChild(el('span', null, (data.formations.phases[ph].hint || '') + ' · ataca ↑'));
+        card.appendChild(h);
+        card.appendChild(el('div', { class: 'phase-notes', id: 'notes-' + ph }));
+        card.appendChild(el('p', { class: 'shape-line', id: 'shape-' + ph }));
+        card.appendChild(el('div', { class: 'scores', id: 'scores-' + ph }));
+        card.appendChild(el('p', { class: 'opp-line', id: 'oppline-' + ph }));
+        var svg = svgEl('svg', { class: 'pitch', id: 'pitch-' + ph, role: 'img', 'aria-label': 'Campo — ' + label });
+        svg.dataset.phase = ph;
+        card.appendChild(svg);
+        card.appendChild(el('p', { class: 'info', id: 'info-' + ph }, 'Clique num jogador para ver o repertório de movimentos.'));
+        fields.appendChild(card);
+        buildPitch(svg);
+      });
+      box.appendChild(row);
+      strip.appendChild(box);
     });
     buildPitch($('animSvg'));
 
     var steps = $('animSteps');
-    shownPhases().forEach(function (ph) { steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label)); });
+    phaseGroups().forEach(function (group) {
+      group.phases.forEach(function (ph) {
+        if (shownPhases().indexOf(ph) < 0) return;
+        steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label));
+      });
+    });
 
     var legend = $('legend');
     ['GK', 'D', 'DM', 'M', 'AM', 'ST'].forEach(function (b) {
@@ -2553,7 +2684,8 @@ svg.pitch.editing { touch-action: none; }
         s.appendChild(i); s.appendChild(document.createTextNode('→ ' + mc[k].label));
         legend.appendChild(s);
       });
-      legend.appendChild(el('span', null, 'Seta cheia = movimento principal da função; tracejada = ocasional (toque no jogador para ver todos)'));
+      legend.appendChild(el('span', null, 'Seta cheia = movimento principal da função; tracejada = ocasional. Por padrão as setas aparecem só no jogador selecionado.'));
+      legend.appendChild(el('span', null, 'Círculo com a função efetiva: se o Ala Invertido age como Ala, o rótulo mostra WB e o distintivo IWB.'));
     }
     legend.appendChild(el('span', null, '▢ quadrado claro = adversário (ataca para baixo)'));
     legend.appendChild(el('span', null, '— linhas brancas = linhas do time (estrutura); pontilhado = jogador da mesma linha, escalonado à frente ou atrás'));
@@ -2566,6 +2698,8 @@ svg.pitch.editing { touch-action: none; }
     $('optShape').addEventListener('change', function (e) { ui.shapes = e.target.checked; renderFields(); saveState(); });
     $('optMoves').value = ui.moves;
     $('optMoves').addEventListener('change', function (e) { ui.moves = e.target.value; renderFields(); saveState(); });
+    $('optLayout').value = ui.layout;
+    $('optLayout').addEventListener('change', function (e) { ui.layout = e.target.value === 'grid' ? 'grid' : 'focus'; syncLayout(); renderFields(); saveState(); });
     $('optGhost').checked = ui.ghost;
     $('optGhost').addEventListener('change', function (e) { ui.ghost = e.target.checked; renderFields(); saveState(); });
     $('optEdit').addEventListener('change', function (e) {
@@ -2630,6 +2764,7 @@ svg.pitch.editing { touch-action: none; }
       if (!confirm('Voltar para a formação e instruções padrão?')) return;
       state = defaultState();
       ui.selectedSlot = null;
+      ui.pitchSel = null;
       renderAll(); syncTIForm(); syncOppForm();
     });
     $('resetRoles').addEventListener('click', function () {
@@ -2761,6 +2896,14 @@ svg.pitch.editing { touch-action: none; }
   function syncTabs() {
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.phase === ui.tab)); });
     document.querySelectorAll('#fields .field-card').forEach(function (c) { c.classList.toggle('active', c.dataset.phase === ui.tab); });
+    document.querySelectorAll('#phaseStrip .phase-thumb').forEach(function (t) { t.setAttribute('aria-pressed', String(t.dataset.phase === ui.tab)); });
+  }
+  function syncLayout() {
+    var fields = $('fields');
+    fields.classList.toggle('focus', ui.layout !== 'grid');
+    fields.classList.toggle('grid', ui.layout === 'grid');
+    $('phaseStrip').hidden = ui.layout === 'grid' && window.matchMedia('(min-width: 1180px)').matches;
+    if ($('optLayout')) $('optLayout').value = ui.layout;
   }
 
   // ---------- campo SVG ----------
@@ -2822,8 +2965,13 @@ svg.pitch.editing { touch-action: none; }
 
   function playerTitle(cp) {
     var r = data.roles[cp.role], d = E.DUTIES[cp.duty] || { label: cp.duty, en: cp.duty };
-    return cp.num + ' · ' + cp.slot + ' — ' + (r ? r.label + ' (' + r.en + ')' : cp.role) + ' · ' + d.label + ' (' + d.en + ')' +
-      (cp.instructions.length ? ' · Instruções: ' + piLabels(cp.instructions) : '');
+    var txt = cp.num + ' · ' + cp.slot + ' — ' + (r ? r.label + ' (' + r.en + ')' : cp.role) + ' · ' + d.label + ' (' + d.en + ')';
+    if (cp.fallback) {
+      var fb = data.roles[cp.fallback];
+      txt += ' · age como ' + (fb ? fb.label : cp.fallback);
+    }
+    if (cp.instructions.length) txt += ' · Instruções: ' + piLabels(cp.instructions);
+    return txt;
   }
   function piLabels(keys) { return keys.map(function (k) { return piDefs()[k] ? piDefs()[k].label : k; }).join(', '); }
 
@@ -2862,7 +3010,7 @@ svg.pitch.editing { touch-action: none; }
       z.style.fill = 'var(--b-' + cp.band + ')';
     });
 
-    renderMoves(svg, result, opts.moves || 'none');
+    renderMoves(svg, result, opts.mini ? 'none' : (opts.moves || 'none'));
 
     ghosts.textContent = '';
     if (opts.ghost) {
@@ -2895,30 +3043,45 @@ svg.pitch.editing { touch-action: none; }
         svgEl('circle', { cx: 2.35, cy: -2.35, r: 1.05, class: 'nb' }, g);
         svgEl('text', { x: 2.35, y: -2.3, class: 'no' }, g);
         svgEl('circle', { cx: -2.35, cy: 2.35, r: 0.75, class: 'pi-dot' }, g);
+        svgEl('text', { class: 'fb-badge', x: 0, y: 3.55 }, g);
         svgEl('title', {}, g);
-        g.addEventListener('pointerenter', onPlayerHover);
-        g.addEventListener('pointerleave', onPlayerLeave);
-        g.addEventListener('click', onPlayerHover);
-        g.addEventListener('pointerdown', onDragStart);
+        if (!opts.mini) {
+          g.addEventListener('pointerenter', onPlayerHover);
+          g.addEventListener('pointerleave', onPlayerLeave);
+          g.addEventListener('click', onPlayerSelect);
+          g.addEventListener('pointerdown', onDragStart);
+        }
       }
-      var r = data.roles[cp.role];
-      var label = (r ? r.abbr : '?') + '-' + cp.duty;
+      var label = pitchLabel(cp);
       var p = toSvg(cp.x, cp.y);
       g.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px)';
       g.setAttribute('data-band', cp.band);
+      g.classList.toggle('fallback', !!cp.fallback);
+      g.classList.toggle('hl', ui.pitchSel === cp.index);
       g.querySelector('.pc').style.fill = 'var(--b-' + cp.band + ')';
       var t = g.querySelector('.ab');
-      t.textContent = label;
+      t.textContent = opts.mini ? '' : label;
       t.setAttribute('font-size', abbrFont(label.length));
-      g.querySelector('.no').textContent = cp.num;
-      g.querySelector('.pi-dot').style.display = cp.instructions.length || cp.traits.length ? '' : 'none';
+      g.querySelector('.no').textContent = opts.mini ? '' : cp.num;
+      g.querySelector('.pi-dot').style.display = !opts.mini && (cp.instructions.length || cp.traits.length) ? '' : 'none';
+      var badge = g.querySelector('.fb-badge');
+      if (badge) {
+        var orig = data.roles[cp.role];
+        badge.textContent = !opts.mini && cp.fallback && orig ? orig.abbr : '';
+        badge.style.display = badge.textContent ? '' : 'none';
+      }
       g.querySelector('title').textContent = playerTitle(cp) + ' · x ' + fmt(cp.x) + ', y ' + fmt(cp.y);
     });
     players.querySelectorAll('g.pl').forEach(function (g) {
       if (Number(g.dataset.i) >= result.players.length) g.remove();
     });
     renderOpponent(svg, result.opponent);
-    renderCorridors(svg, result, opts.corridors);
+    renderCorridors(svg, result, opts.mini ? false : opts.corridors);
+    if (!opts.mini) {
+      var selIdx = ui.pitchSel;
+      if (selIdx != null) focusMoves(svg, selIdx);
+      else if ((opts.moves || 'none') === 'none') focusMoves(svg, null);
+    }
   }
 
   var CORR_H = 7.2; // altura da faixa de contagem por corredor, acima do campo (unidades do SVG = metros)
@@ -3049,8 +3212,21 @@ svg.pitch.editing { touch-action: none; }
     var g = e.currentTarget, svg = g.ownerSVGElement;
     svg.querySelectorAll('g.pl.hl').forEach(function (x) { x.classList.remove('hl'); });
     g.classList.add('hl');
-    focusMoves(svg, Number(g.dataset.i));
+    if (ui.pitchSel != null) {
+      var selected = svg.querySelector('g.pl[data-i="' + ui.pitchSel + '"]');
+      if (selected) selected.classList.add('hl');
+    }
+    if (ui.moves !== 'none') focusMoves(svg, Number(g.dataset.i));
+    else if (ui.pitchSel != null) focusMoves(svg, ui.pitchSel);
     showPlayerInfo(svg, Number(g.dataset.i));
+  }
+
+  function onPlayerSelect(e) {
+    var g = e.currentTarget, svg = g.ownerSVGElement;
+    if (ui.edit) return;
+    ui.pitchSel = Number(g.dataset.i);
+    renderFields();
+    showPlayerInfo(svg, ui.pitchSel);
   }
 
   /** Texto de detalhes do jogador; guardado em ui.info para ser atualizado quando a tática muda. */
@@ -3311,8 +3487,15 @@ svg.pitch.editing { touch-action: none; }
   function onPlayerLeave(e) {
     // no toque o "leave" vem logo depois do toque: mantém o destaque e os movimentos do jogador tocado
     if (e.pointerType === 'touch') return;
+    var svg = e.currentTarget.ownerSVGElement;
     e.currentTarget.classList.remove('hl');
-    focusMoves(e.currentTarget.ownerSVGElement, null);
+    if (ui.pitchSel != null) {
+      var selected = svg.querySelector('g.pl[data-i="' + ui.pitchSel + '"]');
+      if (selected) selected.classList.add('hl');
+      focusMoves(svg, ui.pitchSel);
+    } else if (ui.moves === 'none') {
+      focusMoves(svg, null);
+    }
   }
 
   // ---------- modo editar regra (arrastar) ----------
@@ -3713,8 +3896,29 @@ svg.pitch.editing { touch-action: none; }
 
   // ---------- render geral ----------
 
+  function renderPhaseNotes(ph) {
+    var box = $('notes-' + ph);
+    if (!box || !lastComputed) return;
+    box.textContent = '';
+    var notes = E.phaseNotes ? E.phaseNotes(lastComputed[ph].players, ph, data) : [];
+    notes.forEach(function (n) {
+      box.appendChild(el('span', { class: 'phase-note', 'data-kind': n.kind }, n.text));
+    });
+    box.hidden = !notes.length;
+  }
+
+  function renderThumbs() {
+    shownPhases().forEach(function (ph) {
+      var svg = $('thumb-' + ph);
+      if (!svg || !lastComputed) return;
+      renderPitch(svg, lastComputed[ph], { ghost: false, shapes: false, moves: 'none', corridors: false, mini: true });
+    });
+  }
+
   function renderFields() {
     if (!lastComputed) return;
+    syncLayout();
+    syncTabs();
     shownPhases().forEach(function (ph) {
       var line = $('oppline-' + ph), o = lastComputed[ph].opponent;
       if (!line) return;
@@ -3725,6 +3929,7 @@ svg.pitch.editing { touch-action: none; }
       var svg = $('pitch-' + ph);
       svg.classList.toggle('editing', ui.edit);
       renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+      renderPhaseNotes(ph);
       var sl = $('shape-' + ph);
       if (sl) {
         var sh = E.teamShape(lastComputed[ph].players), m = sh.metrics;
@@ -3739,13 +3944,18 @@ svg.pitch.editing { touch-action: none; }
       }
       renderScores(ph);
     });
+    renderThumbs();
     if (anim.on) renderAnimStep();
     // reescreve os detalhes do jogador selecionado com os valores novos
     shownPhases().forEach(function (ph) {
       var sel = ui.info[ph], svg = $('pitch-' + ph);
+      if (ui.pitchSel != null && lastComputed[ph].players[ui.pitchSel]) {
+        showPlayerInfo(svg, ui.pitchSel);
+        return;
+      }
       if (!sel || !svg) return;
       if (sel.team === 'opp') {
-        if (lastComputed[ph].opponent) showOppInfo(svg, sel.index); else { ui.info[ph] = null; $('info-' + ph).textContent = 'Passe o mouse ou toque num jogador para ver detalhes.'; }
+        if (lastComputed[ph].opponent) showOppInfo(svg, sel.index); else { ui.info[ph] = null; $('info-' + ph).textContent = 'Clique num jogador para ver o repertório de movimentos.'; }
       } else showPlayerInfo(svg, sel.index);
     });
   }
@@ -3811,6 +4021,7 @@ svg.pitch.editing { touch-action: none; }
     var svg = $('animSvg');
     svg.dataset.phase = ph;
     renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+    renderPhaseNotes(ph);
     document.querySelectorAll('#animSteps span').forEach(function (s) { s.classList.toggle('on', s.dataset.phase === ph); });
   }
 
@@ -3875,6 +4086,8 @@ svg.pitch.editing { touch-action: none; }
       if (savedUi.shapes === false) ui.shapes = false;
       if (['L', 'C', 'R'].indexOf(savedUi.ballSide) >= 0) ui.ballSide = savedUi.ballSide;
       if (['none', 'main', 'all'].indexOf(savedUi.moves) >= 0) ui.moves = savedUi.moves;
+      else ui.moves = 'none';
+      if (savedUi.layout === 'grid' || savedUi.layout === 'focus') ui.layout = savedUi.layout;
 
       var saved = lsGet(LS_STATE);
       if (saved && Array.isArray(saved.players) && E.validate(saved.players, data).ok) {
@@ -3884,8 +4097,10 @@ svg.pitch.editing { touch-action: none; }
       buildStatic();
       syncTIForm();
       syncOppForm();
+      syncLayout();
       syncTabs();
       renderAll();
+      window.addEventListener('resize', syncLayout);
     }).catch(showFatal);
   }
 

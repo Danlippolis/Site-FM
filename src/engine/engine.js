@@ -1525,6 +1525,63 @@
     };
   }
 
+  /** Forma nominal pelos slots ocupados (faixas com jogador), ex.: 4-2-3-1. Não altera posições. */
+  function slotShape(players) {
+    var counts = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 };
+    (players || []).forEach(function (p) {
+      if (counts[p.band] != null) counts[p.band]++;
+    });
+    return ['D', 'DM', 'M', 'AM', 'ST'].map(function (b) { return counts[b]; }).filter(function (n) { return n > 0; }).join('-');
+  }
+
+  /**
+   * Notas de visualização da fase: fallback de função e mudanças automáticas de forma.
+   * Lê só jogadores já calculados; não altera x/y nem o restante do pipeline.
+   */
+  function phaseNotes(players, phase, data) {
+    var notes = [];
+    var roles = (data && data.roles) || {};
+    (players || []).forEach(function (p) {
+      if (!p.fallback) return;
+      var from = roles[p.role], to = roles[p.fallback];
+      var why = p.fallbackWhy === 'no_wide_ahead' ? 'sem ponta/meia aberto à frente' : 'volantes ocupados';
+      notes.push({
+        kind: 'fallback',
+        slot: p.slot,
+        text: ((from && from.abbr) || p.role) + '-' + p.duty + ' age como ' + ((to && to.label) || p.fallback) + ' (' + why + ')'
+      });
+    });
+    var formations = data && data.formations;
+    var withBall = formations ? isWithBall(formations, phase) : false;
+    var nominal = slotShape(players);
+    var effective = teamShape(players).shape;
+    if (phase === 'pressao') {
+      var st = players.filter(function (p) { return p.band === 'ST'; });
+      var amc = players.filter(function (p) {
+        return p.band === 'AM' && (p.side === 'C' || p.lane === 'CL' || p.lane === 'CR');
+      });
+      if (st.length === 1 && amc.length === 1) {
+        notes.push({
+          kind: 'pressShape',
+          text: nominal !== effective
+            ? 'Pressão: ' + nominal + ' → ' + effective
+            : 'Pressão: meia central sobe ao lado do atacante · estrutura ' + effective
+        });
+      }
+    }
+    if (!withBall) {
+      var wbs = players.filter(function (p) { return p.band === 'DM' && (p.lane === 'L' || p.lane === 'R'); });
+      var cbs = players.filter(function (p) { return p.band === 'D' && p.lane !== 'L' && p.lane !== 'R'; });
+      if (wbs.length && cbs.length) {
+        var line = Math.min.apply(null, cbs.map(function (p) { return p.y; }));
+        if (wbs.every(function (w) { return Math.abs(w.y - line) <= 3.5; }) && nominal !== effective) {
+          notes.push({ kind: 'backFive', text: 'Sem a bola: alas na linha de defesa · estrutura ' + effective });
+        }
+      }
+    }
+    return notes;
+  }
+
   /** Retorna uma cópia de roles com o override gravado em role/duty/fase. */
   function applyOverride(roles, roleKey, duty, phase, patch) {
     var next = JSON.parse(JSON.stringify(roles));
@@ -1549,6 +1606,7 @@
     evaluateBalance: evaluateBalance, suggestRoles: suggestRoles, opponentCache: opponentCache, tacticalAlerts: tacticalAlerts,
     corridorOf: corridorOf, corridorCounts: corridorCounts,
     structureScores: structureScores, movementOptions: movementOptions, movementList: movementList, movementLinks: movementLinks,
+    slotShape: slotShape, phaseNotes: phaseNotes,
     OPP_PHASES: OPP_PHASES
   };
 });

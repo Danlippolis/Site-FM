@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="fm23pv-version" content="f234b3168b">
+  <meta name="fm23pv-version" content="8019039cfc">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FM23 Positioning Viewer</title>
-  <meta name="description" content="Posição aproximada dos 11 jogadores em 4 fases (saída de bola, progressão, no ataque e pressão alta) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
-  <link rel="stylesheet" href="src/ui/styles.css?v=f234b3168b">
-  <link rel="stylesheet" href="src/ui/moneyball.css?v=f234b3168b">
+  <meta name="description" content="Posição aproximada dos 11 jogadores em 6 fases (com bola: saída, progressão e ataque; sem bola: pressão alta, bloco médio e bloco baixo) a partir da formação, funções e instruções de equipe do FM23, e análise de jogadores estilo Moneyball a partir dos relatórios exportados do jogo.">
+  <link rel="stylesheet" href="src/ui/styles.css?v=8019039cfc">
+  <link rel="stylesheet" href="src/ui/moneyball.css?v=8019039cfc">
 </head>
 <body>
   <header class="topbar">
@@ -60,11 +60,17 @@
         <h2>Visualização</h2>
         <label class="check"><input type="checkbox" id="optCorridors"> Mostrar corredores e jogadores por corredor</label>
         <label class="check"><input type="checkbox" id="optShape"> Mostrar linhas de estrutura e medidas</label>
+        <label class="row-label">Layout dos campos
+          <select id="optLayout" aria-label="Layout dos campos">
+            <option value="focus">Campo grande + miniaturas</option>
+            <option value="grid">Grade com as 6 fases</option>
+          </select>
+        </label>
         <label class="row-label">Movimentos possíveis
           <select id="optMoves" aria-label="Movimentos possíveis">
-            <option value="main">Só os principais</option>
-            <option value="all">Todos (principais e ocasionais)</option>
-            <option value="none">Só do jogador tocado</option>
+            <option value="none">Só do jogador selecionado</option>
+            <option value="main">Principais (time todo)</option>
+            <option value="all">Todas (principais e ocasionais)</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="optGhost"> Mostrar posição base (fantasma) e seta</label>
@@ -89,7 +95,7 @@
 
     <main class="main">
       <div class="main-bar">
-        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="tabs" role="tablist" id="tabs" hidden></div>
         <div class="ball-side" role="group" aria-label="Lado da bola" id="ballSide" title="Lado do campo onde está a bola: o time desliza para ela (mais sem a bola)">
           <span class="ball-side-label">Bola</span>
           <button class="tab" type="button" data-side="L">Esq</button>
@@ -98,7 +104,8 @@
         </div>
         <button class="btn primary" id="animate">▶ Animar</button>
       </div>
-      <div class="fields" id="fields"></div>
+      <div class="phase-strip" id="phaseStrip" aria-label="Fases com e sem bola"></div>
+      <div class="fields focus" id="fields"></div>
       <div class="anim-view" id="animView" hidden>
         <div class="anim-head">
           <div class="anim-steps" id="animSteps"></div>
@@ -227,8 +234,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- INLINE_DATA -->
-  <script src="src/engine/engine.js?v=f234b3168b"></script>
-  <script src="src/ui/app.js?v=f234b3168b"></script>
-  <script src="src/ui/moneyball.js?v=f234b3168b"></script>
+  <script src="src/engine/engine.js?v=8019039cfc"></script>
+  <script src="src/ui/app.js?v=8019039cfc"></script>
+  <script src="src/ui/moneyball.js?v=8019039cfc"></script>
 </body>
 </html>

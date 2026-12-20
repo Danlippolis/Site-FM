@@ -291,8 +291,12 @@
     "farTuck": { "sem": 0.2, "com": 0.1 },
     "gk": 0.4
   },
-  "shownPhases": ["saindo", "progressao", "ataque", "pressao"],
-  "shownPhasesNote": "Fases exibidas no site, nesta ordem. O motor continua calculando as 6 (a Pressão alta deriva do Bloco médio, e o índice de equilíbrio usa todas).",
+  "shownPhases": ["saindo", "progressao", "ataque", "pressao", "defendendo", "bloco_baixo"],
+  "shownPhasesNote": "Fases exibidas no site, nesta ordem. Com bola: saída, progressão, ataque. Sem bola: pressão alta, bloco médio, bloco baixo. O motor calcula as 6.",
+  "phaseGroups": [
+    { "id": "com", "label": "Com bola", "phases": ["saindo", "progressao", "ataque"] },
+    { "id": "sem", "label": "Sem bola", "phases": ["pressao", "defendendo", "bloco_baixo"] }
+  ],
   "corridors": {
     "note": "Os 5 corredores verticais, pelas linhas da grande área e da pequena área (campo de 68 m): corredor lateral até a linha da grande área (13,84 m), meio-espaço até a linha da pequena área (11 m) e corredor central entre as linhas da pequena área (18,32 m). bounds em x normalizado 0–100, da esquerda para a direita do time que ataca para cima.",
     "bounds": [20.35, 36.53, 63.47, 79.65],

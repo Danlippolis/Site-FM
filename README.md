@@ -1,6 +1,6 @@
 # FM23 Positioning Viewer
 
-Site de uma página que desenha a posição aproximada dos 11 jogadores em 4 fases — **Saída de bola**, **Progressão**, **No ataque** e **Pressão alta** — a partir da formação, função/tarefa de cada jogador e instruções de equipe do FM23.
+Site de uma página que desenha a posição aproximada dos 11 jogadores em 6 fases — com bola: **Saída de bola**, **Progressão** e **No ataque**; sem bola: **Pressão alta**, **Bloco médio** e **Bloco baixo** — a partir da formação, função/tarefa de cada jogador e instruções de equipe do FM23.
 
 É um **modelo heurístico baseado em regras**, não uma simulação do motor do jogo.
 
@@ -38,7 +38,7 @@ A linha defensiva padrão fica a y 28 (~29 m do gol) no bloco médio, e cada op�
 
 Regras de função com a chave de uma fase derivada (`pressao`, `bloco_baixo`, `progressao`) entram como deslocamento extra (`dx`, `dy`); é o que o modo editar regra grava nessas fases. Transições (logo depois de perder/ganhar a bola) ficaram de fora: a posição depende de onde a bola foi perdida.
 
-**O site exibe 4 fases:** Saída de bola, Progressão, No ataque e Pressão alta (`shownPhases` em `formations.json`). O motor continua calculando as 6: a Pressão alta deriva do Bloco médio, e o índice de equilíbrio e a sugestão de funções usam todas. No desktop os 4 campos ficam em grade 2 × 2 (4 lado a lado quando a área passa de 1700 px, como com o painel recolhido numa tela grande); abaixo de 1180 px viram abas, um campo por vez.
+**O site exibe as 6 fases**, agrupadas em **Com bola** (Saída de bola, Progressão, No ataque) e **Sem bola** (Pressão alta, Bloco médio, Bloco baixo). O layout padrão é um campo grande com miniaturas clicáveis das 6 fases; em *Visualização → Layout dos campos* dá para voltar à grade lado a lado. No círculo aparece a **função efetiva** quando há fallback (ex.: Ala Invertido que age como Ala); o distintivo guarda a função escolhida. Chips no campo avisam fallback e mudanças automáticas de forma (pressão 4-2-3-1 → 4-4-2, linha de 5 sem a bola). As setas de movimento ficam ocultas até selecionar um jogador; o controle *Movimentos possíveis* ainda liga as setas do time todo.
 
 ## Corredores
 
@@ -76,7 +76,7 @@ A posição de cada fase é a **média**: num lance, o jogador está quase sempr
 | branco | conduzir / subir | condução do zagueiro construtor (BPD), do Líbero e do Segundo Volante, subida do volante (S) |
 | vermelho | pressionar / cobrir | Stopper e Recuperador saindo da linha, Cobertura recuando, Goleiro-Líbero varrendo as costas da linha |
 
-- **Seta cheia** é o movimento **principal** da função (o que a define); **tracejada** é **ocasional**. Em *Visualização → Movimentos possíveis* dá para ver só os principais (padrão), todos, ou só os do jogador tocado. Passar o mouse ou tocar num jogador destaca as setas dele e lista os movimentos no detalhe, com a origem: a função, uma instrução individual ou uma característica.
+- **Seta cheia** é o movimento **principal** da função (o que a define); **tracejada** é **ocasional**. O padrão da tela é só posições. Clique num jogador para ver as setas dele; em *Visualização → Movimentos possíveis* dá para ligar as principais ou todas no time inteiro. O detalhe lista os movimentos com a origem: a função, uma instrução individual ou uma característica.
 - **Instruções e características mudam o repertório:** *Avançar mais* acrescenta a chegada à área nos meias centrais (volante, meio e meia ofensivo), a subida nos laterais e alas e a ruptura nos atacantes e meias abertos, *Recua para buscar a bola* acrescenta o recuo, *Mover-se para os corredores* acrescenta o corredor, *Manter posição* e *Fica sempre atrás* cortam as corridas para frente. As instruções **embutidas** na função só acrescentam (o BPD tem *Manter posição* embutido para não subir no ataque, mas sai conduzindo).
 - **Com o adversário na tela**, a ruptura vai até além da última linha dele e a pressão aponta para o adversário mais próximo ao alcance. Sem espaço (atacante já colado na linha de fundo), a ruptura não aparece.
 - **Quem ocupa o espaço:** quando um atacante ou meia recua como movimento principal, o detalhe dele lista quem ataca o espaço que ele deixa, ou avisa que ninguém ataca (o Book of Roles pede corredores de trás para o Falso 9 e o Atacante Recuado).

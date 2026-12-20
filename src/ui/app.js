@@ -15,7 +15,7 @@
 
   var data = null, baseRoles = null, lastComputed = null;
   var state = null;
-  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'main', selectedSlot: null, piOpen: null, info: {}, suggestion: null, undo: null };
+  var ui = { ghost: false, shapes: true, corridors: true, edit: false, tab: 'saindo', collapsed: false, ballSide: 'C', moves: 'none', layout: 'focus', selectedSlot: null, pitchSel: null, piOpen: null, info: {}, suggestion: null, undo: null };
   var anim = { on: false, step: 0, timer: null };
   var drag = null;
 
@@ -193,12 +193,25 @@
     return p;
   }
 
-  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves }); }
+  function saveState() { lsSet(LS_STATE, state); lsSet(LS_UI, { ghost: ui.ghost, shapes: ui.shapes, corridors: ui.corridors, tab: ui.tab, collapsed: ui.collapsed, ballSide: ui.ballSide, moves: ui.moves, layout: ui.layout }); }
 
-  /** Fases exibidas (formations.json → shownPhases). O motor calcula as 6; o site mostra só estas. */
+  /** Fases exibidas (formations.json → shownPhases). Padrão: as 6 fases do motor. */
   function shownPhases() {
     var list = (data.formations.shownPhases || E.PHASES).filter(function (ph) { return E.PHASES.indexOf(ph) >= 0; });
     return list.length ? list : E.PHASES;
+  }
+  function phaseGroups() {
+    var groups = data.formations.phaseGroups;
+    if (Array.isArray(groups) && groups.length) return groups;
+    return [
+      { id: 'com', label: 'Com bola', phases: shownPhases().filter(function (ph) { return E.isWithBall(data.formations, ph); }) },
+      { id: 'sem', label: 'Sem bola', phases: shownPhases().filter(function (ph) { return !E.isWithBall(data.formations, ph); }) }
+    ];
+  }
+  function pitchLabel(cp) {
+    var roleKey = cp.fallback || cp.role;
+    var r = data.roles[roleKey] || data.roles[cp.role];
+    return (r ? r.abbr : '?') + '-' + cp.duty;
   }
   function corridorCfg() {
     var c = data.formations.corridors || {};
@@ -219,6 +232,7 @@
       state.presetId = pr.id;
       state.players = clone(pr.players).map(fixPlayer);
       ui.selectedSlot = null;
+      ui.pitchSel = null;
       renderAll();
       toast('Formação ' + pr.label + ' aplicada.');
     });
@@ -226,31 +240,54 @@
     buildTIForm();
     buildOppForm();
 
-    var tabs = $('tabs'), fields = $('fields');
-    shownPhases().forEach(function (ph) {
-      var label = data.formations.phases[ph].label;
-      var tab = el('button', { class: 'tab', role: 'tab', 'data-phase': ph }, label);
-      tab.addEventListener('click', function () { ui.tab = ph; syncTabs(); saveState(); });
-      tabs.appendChild(tab);
+    var tabs = $('tabs'), fields = $('fields'), strip = $('phaseStrip');
+    phaseGroups().forEach(function (group) {
+      var box = el('div', { class: 'phase-group', 'data-group': group.id });
+      box.appendChild(el('div', { class: 'phase-group-label' }, group.label));
+      var row = el('div', { class: 'phase-thumbs' });
+      group.phases.forEach(function (ph) {
+        if (shownPhases().indexOf(ph) < 0) return;
+        var label = data.formations.phases[ph].label;
+        var tab = el('button', { class: 'tab', role: 'tab', 'data-phase': ph }, label);
+        tab.addEventListener('click', function () { ui.tab = ph; syncTabs(); renderFields(); saveState(); });
+        tabs.appendChild(tab);
 
-      var card = el('section', { class: 'field-card', 'data-phase': ph });
-      var h = el('h3', null, label);
-      h.appendChild(el('span', null, (data.formations.phases[ph].hint || '') + ' · ataca ↑'));
-      card.appendChild(h);
-      card.appendChild(el('p', { class: 'shape-line', id: 'shape-' + ph }));
-      card.appendChild(el('div', { class: 'scores', id: 'scores-' + ph }));
-      card.appendChild(el('p', { class: 'opp-line', id: 'oppline-' + ph }));
-      var svg = svgEl('svg', { class: 'pitch', id: 'pitch-' + ph, role: 'img', 'aria-label': 'Campo — ' + label });
-      svg.dataset.phase = ph;
-      card.appendChild(svg);
-      card.appendChild(el('p', { class: 'info', id: 'info-' + ph }, 'Passe o mouse ou toque num jogador para ver detalhes.'));
-      fields.appendChild(card);
-      buildPitch(svg);
+        var thumb = el('button', { class: 'phase-thumb', type: 'button', 'data-phase': ph, 'aria-label': label });
+        thumb.appendChild(el('span', { class: 'phase-thumb-label' }, label));
+        var mini = svgEl('svg', { class: 'pitch mini', id: 'thumb-' + ph, role: 'img', 'aria-hidden': 'true' });
+        mini.dataset.phase = ph;
+        thumb.appendChild(mini);
+        thumb.addEventListener('click', function () { ui.tab = ph; syncTabs(); renderFields(); saveState(); });
+        row.appendChild(thumb);
+        buildPitch(mini);
+
+        var card = el('section', { class: 'field-card', 'data-phase': ph });
+        var h = el('h3', null, label);
+        h.appendChild(el('span', null, (data.formations.phases[ph].hint || '') + ' · ataca ↑'));
+        card.appendChild(h);
+        card.appendChild(el('div', { class: 'phase-notes', id: 'notes-' + ph }));
+        card.appendChild(el('p', { class: 'shape-line', id: 'shape-' + ph }));
+        card.appendChild(el('div', { class: 'scores', id: 'scores-' + ph }));
+        card.appendChild(el('p', { class: 'opp-line', id: 'oppline-' + ph }));
+        var svg = svgEl('svg', { class: 'pitch', id: 'pitch-' + ph, role: 'img', 'aria-label': 'Campo — ' + label });
+        svg.dataset.phase = ph;
+        card.appendChild(svg);
+        card.appendChild(el('p', { class: 'info', id: 'info-' + ph }, 'Clique num jogador para ver o repertório de movimentos.'));
+        fields.appendChild(card);
+        buildPitch(svg);
+      });
+      box.appendChild(row);
+      strip.appendChild(box);
     });
     buildPitch($('animSvg'));
 
     var steps = $('animSteps');
-    shownPhases().forEach(function (ph) { steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label)); });
+    phaseGroups().forEach(function (group) {
+      group.phases.forEach(function (ph) {
+        if (shownPhases().indexOf(ph) < 0) return;
+        steps.appendChild(el('span', { 'data-phase': ph }, data.formations.phases[ph].label));
+      });
+    });
 
     var legend = $('legend');
     ['GK', 'D', 'DM', 'M', 'AM', 'ST'].forEach(function (b) {
@@ -270,7 +307,8 @@
         s.appendChild(i); s.appendChild(document.createTextNode('→ ' + mc[k].label));
         legend.appendChild(s);
       });
-      legend.appendChild(el('span', null, 'Seta cheia = movimento principal da função; tracejada = ocasional (toque no jogador para ver todos)'));
+      legend.appendChild(el('span', null, 'Seta cheia = movimento principal da função; tracejada = ocasional. Por padrão as setas aparecem só no jogador selecionado.'));
+      legend.appendChild(el('span', null, 'Círculo com a função efetiva: se o Ala Invertido age como Ala, o rótulo mostra WB e o distintivo IWB.'));
     }
     legend.appendChild(el('span', null, '▢ quadrado claro = adversário (ataca para baixo)'));
     legend.appendChild(el('span', null, '— linhas brancas = linhas do time (estrutura); pontilhado = jogador da mesma linha, escalonado à frente ou atrás'));
@@ -283,6 +321,8 @@
     $('optShape').addEventListener('change', function (e) { ui.shapes = e.target.checked; renderFields(); saveState(); });
     $('optMoves').value = ui.moves;
     $('optMoves').addEventListener('change', function (e) { ui.moves = e.target.value; renderFields(); saveState(); });
+    $('optLayout').value = ui.layout;
+    $('optLayout').addEventListener('change', function (e) { ui.layout = e.target.value === 'grid' ? 'grid' : 'focus'; syncLayout(); renderFields(); saveState(); });
     $('optGhost').checked = ui.ghost;
     $('optGhost').addEventListener('change', function (e) { ui.ghost = e.target.checked; renderFields(); saveState(); });
     $('optEdit').addEventListener('change', function (e) {
@@ -347,6 +387,7 @@
       if (!confirm('Voltar para a formação e instruções padrão?')) return;
       state = defaultState();
       ui.selectedSlot = null;
+      ui.pitchSel = null;
       renderAll(); syncTIForm(); syncOppForm();
     });
     $('resetRoles').addEventListener('click', function () {
@@ -478,6 +519,14 @@
   function syncTabs() {
     document.querySelectorAll('#tabs .tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.phase === ui.tab)); });
     document.querySelectorAll('#fields .field-card').forEach(function (c) { c.classList.toggle('active', c.dataset.phase === ui.tab); });
+    document.querySelectorAll('#phaseStrip .phase-thumb').forEach(function (t) { t.setAttribute('aria-pressed', String(t.dataset.phase === ui.tab)); });
+  }
+  function syncLayout() {
+    var fields = $('fields');
+    fields.classList.toggle('focus', ui.layout !== 'grid');
+    fields.classList.toggle('grid', ui.layout === 'grid');
+    $('phaseStrip').hidden = ui.layout === 'grid' && window.matchMedia('(min-width: 1180px)').matches;
+    if ($('optLayout')) $('optLayout').value = ui.layout;
   }
 
   // ---------- campo SVG ----------
@@ -539,8 +588,13 @@
 
   function playerTitle(cp) {
     var r = data.roles[cp.role], d = E.DUTIES[cp.duty] || { label: cp.duty, en: cp.duty };
-    return cp.num + ' · ' + cp.slot + ' — ' + (r ? r.label + ' (' + r.en + ')' : cp.role) + ' · ' + d.label + ' (' + d.en + ')' +
-      (cp.instructions.length ? ' · Instruções: ' + piLabels(cp.instructions) : '');
+    var txt = cp.num + ' · ' + cp.slot + ' — ' + (r ? r.label + ' (' + r.en + ')' : cp.role) + ' · ' + d.label + ' (' + d.en + ')';
+    if (cp.fallback) {
+      var fb = data.roles[cp.fallback];
+      txt += ' · age como ' + (fb ? fb.label : cp.fallback);
+    }
+    if (cp.instructions.length) txt += ' · Instruções: ' + piLabels(cp.instructions);
+    return txt;
   }
   function piLabels(keys) { return keys.map(function (k) { return piDefs()[k] ? piDefs()[k].label : k; }).join(', '); }
 
@@ -579,7 +633,7 @@
       z.style.fill = 'var(--b-' + cp.band + ')';
     });
 
-    renderMoves(svg, result, opts.moves || 'none');
+    renderMoves(svg, result, opts.mini ? 'none' : (opts.moves || 'none'));
 
     ghosts.textContent = '';
     if (opts.ghost) {
@@ -612,30 +666,45 @@
         svgEl('circle', { cx: 2.35, cy: -2.35, r: 1.05, class: 'nb' }, g);
         svgEl('text', { x: 2.35, y: -2.3, class: 'no' }, g);
         svgEl('circle', { cx: -2.35, cy: 2.35, r: 0.75, class: 'pi-dot' }, g);
+        svgEl('text', { class: 'fb-badge', x: 0, y: 3.55 }, g);
         svgEl('title', {}, g);
-        g.addEventListener('pointerenter', onPlayerHover);
-        g.addEventListener('pointerleave', onPlayerLeave);
-        g.addEventListener('click', onPlayerHover);
-        g.addEventListener('pointerdown', onDragStart);
+        if (!opts.mini) {
+          g.addEventListener('pointerenter', onPlayerHover);
+          g.addEventListener('pointerleave', onPlayerLeave);
+          g.addEventListener('click', onPlayerSelect);
+          g.addEventListener('pointerdown', onDragStart);
+        }
       }
-      var r = data.roles[cp.role];
-      var label = (r ? r.abbr : '?') + '-' + cp.duty;
+      var label = pitchLabel(cp);
       var p = toSvg(cp.x, cp.y);
       g.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px)';
       g.setAttribute('data-band', cp.band);
+      g.classList.toggle('fallback', !!cp.fallback);
+      g.classList.toggle('hl', ui.pitchSel === cp.index);
       g.querySelector('.pc').style.fill = 'var(--b-' + cp.band + ')';
       var t = g.querySelector('.ab');
-      t.textContent = label;
+      t.textContent = opts.mini ? '' : label;
       t.setAttribute('font-size', abbrFont(label.length));
-      g.querySelector('.no').textContent = cp.num;
-      g.querySelector('.pi-dot').style.display = cp.instructions.length || cp.traits.length ? '' : 'none';
+      g.querySelector('.no').textContent = opts.mini ? '' : cp.num;
+      g.querySelector('.pi-dot').style.display = !opts.mini && (cp.instructions.length || cp.traits.length) ? '' : 'none';
+      var badge = g.querySelector('.fb-badge');
+      if (badge) {
+        var orig = data.roles[cp.role];
+        badge.textContent = !opts.mini && cp.fallback && orig ? orig.abbr : '';
+        badge.style.display = badge.textContent ? '' : 'none';
+      }
       g.querySelector('title').textContent = playerTitle(cp) + ' · x ' + fmt(cp.x) + ', y ' + fmt(cp.y);
     });
     players.querySelectorAll('g.pl').forEach(function (g) {
       if (Number(g.dataset.i) >= result.players.length) g.remove();
     });
     renderOpponent(svg, result.opponent);
-    renderCorridors(svg, result, opts.corridors);
+    renderCorridors(svg, result, opts.mini ? false : opts.corridors);
+    if (!opts.mini) {
+      var selIdx = ui.pitchSel;
+      if (selIdx != null) focusMoves(svg, selIdx);
+      else if ((opts.moves || 'none') === 'none') focusMoves(svg, null);
+    }
   }
 
   var CORR_H = 7.2; // altura da faixa de contagem por corredor, acima do campo (unidades do SVG = metros)
@@ -766,8 +835,21 @@
     var g = e.currentTarget, svg = g.ownerSVGElement;
     svg.querySelectorAll('g.pl.hl').forEach(function (x) { x.classList.remove('hl'); });
     g.classList.add('hl');
-    focusMoves(svg, Number(g.dataset.i));
+    if (ui.pitchSel != null) {
+      var selected = svg.querySelector('g.pl[data-i="' + ui.pitchSel + '"]');
+      if (selected) selected.classList.add('hl');
+    }
+    if (ui.moves !== 'none') focusMoves(svg, Number(g.dataset.i));
+    else if (ui.pitchSel != null) focusMoves(svg, ui.pitchSel);
     showPlayerInfo(svg, Number(g.dataset.i));
+  }
+
+  function onPlayerSelect(e) {
+    var g = e.currentTarget, svg = g.ownerSVGElement;
+    if (ui.edit) return;
+    ui.pitchSel = Number(g.dataset.i);
+    renderFields();
+    showPlayerInfo(svg, ui.pitchSel);
   }
 
   /** Texto de detalhes do jogador; guardado em ui.info para ser atualizado quando a tática muda. */
@@ -1028,8 +1110,15 @@
   function onPlayerLeave(e) {
     // no toque o "leave" vem logo depois do toque: mantém o destaque e os movimentos do jogador tocado
     if (e.pointerType === 'touch') return;
+    var svg = e.currentTarget.ownerSVGElement;
     e.currentTarget.classList.remove('hl');
-    focusMoves(e.currentTarget.ownerSVGElement, null);
+    if (ui.pitchSel != null) {
+      var selected = svg.querySelector('g.pl[data-i="' + ui.pitchSel + '"]');
+      if (selected) selected.classList.add('hl');
+      focusMoves(svg, ui.pitchSel);
+    } else if (ui.moves === 'none') {
+      focusMoves(svg, null);
+    }
   }
 
   // ---------- modo editar regra (arrastar) ----------
@@ -1430,8 +1519,29 @@
 
   // ---------- render geral ----------
 
+  function renderPhaseNotes(ph) {
+    var box = $('notes-' + ph);
+    if (!box || !lastComputed) return;
+    box.textContent = '';
+    var notes = E.phaseNotes ? E.phaseNotes(lastComputed[ph].players, ph, data) : [];
+    notes.forEach(function (n) {
+      box.appendChild(el('span', { class: 'phase-note', 'data-kind': n.kind }, n.text));
+    });
+    box.hidden = !notes.length;
+  }
+
+  function renderThumbs() {
+    shownPhases().forEach(function (ph) {
+      var svg = $('thumb-' + ph);
+      if (!svg || !lastComputed) return;
+      renderPitch(svg, lastComputed[ph], { ghost: false, shapes: false, moves: 'none', corridors: false, mini: true });
+    });
+  }
+
   function renderFields() {
     if (!lastComputed) return;
+    syncLayout();
+    syncTabs();
     shownPhases().forEach(function (ph) {
       var line = $('oppline-' + ph), o = lastComputed[ph].opponent;
       if (!line) return;
@@ -1442,6 +1552,7 @@
       var svg = $('pitch-' + ph);
       svg.classList.toggle('editing', ui.edit);
       renderPitch(svg, lastComputed[ph], { ghost: ui.ghost, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+      renderPhaseNotes(ph);
       var sl = $('shape-' + ph);
       if (sl) {
         var sh = E.teamShape(lastComputed[ph].players), m = sh.metrics;
@@ -1456,13 +1567,18 @@
       }
       renderScores(ph);
     });
+    renderThumbs();
     if (anim.on) renderAnimStep();
     // reescreve os detalhes do jogador selecionado com os valores novos
     shownPhases().forEach(function (ph) {
       var sel = ui.info[ph], svg = $('pitch-' + ph);
+      if (ui.pitchSel != null && lastComputed[ph].players[ui.pitchSel]) {
+        showPlayerInfo(svg, ui.pitchSel);
+        return;
+      }
       if (!sel || !svg) return;
       if (sel.team === 'opp') {
-        if (lastComputed[ph].opponent) showOppInfo(svg, sel.index); else { ui.info[ph] = null; $('info-' + ph).textContent = 'Passe o mouse ou toque num jogador para ver detalhes.'; }
+        if (lastComputed[ph].opponent) showOppInfo(svg, sel.index); else { ui.info[ph] = null; $('info-' + ph).textContent = 'Clique num jogador para ver o repertório de movimentos.'; }
       } else showPlayerInfo(svg, sel.index);
     });
   }
@@ -1528,6 +1644,7 @@
     var svg = $('animSvg');
     svg.dataset.phase = ph;
     renderPitch(svg, lastComputed[ph], { ghost: false, shapes: ui.shapes, moves: ui.moves, corridors: ui.corridors });
+    renderPhaseNotes(ph);
     document.querySelectorAll('#animSteps span').forEach(function (s) { s.classList.toggle('on', s.dataset.phase === ph); });
   }
 
@@ -1592,6 +1709,8 @@
       if (savedUi.shapes === false) ui.shapes = false;
       if (['L', 'C', 'R'].indexOf(savedUi.ballSide) >= 0) ui.ballSide = savedUi.ballSide;
       if (['none', 'main', 'all'].indexOf(savedUi.moves) >= 0) ui.moves = savedUi.moves;
+      else ui.moves = 'none';
+      if (savedUi.layout === 'grid' || savedUi.layout === 'focus') ui.layout = savedUi.layout;
 
       var saved = lsGet(LS_STATE);
       if (saved && Array.isArray(saved.players) && E.validate(saved.players, data).ok) {
@@ -1601,8 +1720,10 @@
       buildStatic();
       syncTIForm();
       syncOppForm();
+      syncLayout();
       syncTabs();
       renderAll();
+      window.addEventListener('resize', syncLayout);
     }).catch(showFatal);
   }
 

@@ -1376,7 +1376,23 @@ test('corredores: limites pelas linhas das áreas e contagem sem o goleiro', () 
   }
 });
 
-test('site mostra só saída, progressão, ataque e pressão alta', () => {
-  assert.deepEqual(data.formations.shownPhases, ['saindo', 'progressao', 'ataque', 'pressao']);
+test('site mostra as 6 fases, agrupadas com e sem bola', () => {
+  assert.deepEqual(data.formations.shownPhases, ['saindo', 'progressao', 'ataque', 'pressao', 'defendendo', 'bloco_baixo']);
   for (const ph of data.formations.shownPhases) assert.ok(E.PHASES.includes(ph), ph);
+  assert.deepEqual(data.formations.phaseGroups.map((g) => g.id), ['com', 'sem']);
+  assert.deepEqual(data.formations.phaseGroups[0].phases, ['saindo', 'progressao', 'ataque']);
+  assert.deepEqual(data.formations.phaseGroups[1].phases, ['pressao', 'defendendo', 'bloco_baixo']);
+});
+
+test('phaseNotes expõe fallback do IWB e a forma da pressão sem mudar posições', () => {
+  const players = preset('4-2-3-1-dm-wide');
+  const before = E.computePhase(players, 'saindo', data, {});
+  const notes = E.phaseNotes(before.players, 'saindo', data);
+  const after = E.computePhase(players, 'saindo', data, {});
+  assert.deepEqual(after.players.map((p) => [p.slot, p.x, p.y]), before.players.map((p) => [p.slot, p.x, p.y]));
+  assert.ok(notes.some((n) => n.kind === 'fallback' && n.slot === 'DL' && /age como Ala/.test(n.text) && /volantes ocupados/.test(n.text)));
+  const press = E.computePhase(players, 'pressao', data, {});
+  const pressNotes = E.phaseNotes(press.players, 'pressao', data);
+  assert.ok(pressNotes.some((n) => n.kind === 'pressShape' && /^Pressão:/.test(n.text)));
+  assert.equal(E.slotShape(press.players), '4-2-3-1');
 });

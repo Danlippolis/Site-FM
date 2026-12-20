@@ -27,10 +27,10 @@ São **6 fases**, organizadas por onde está a bola:
 
 Bloco médio, Saída e Ataque são as fases-base (tabela por faixa + regras das funções). As outras três são **derivadas** (`derive` em `formations.json`):
 - **Progressão** = mistura da Saída com o Ataque (`t` 0.45);
-- **Pressão alta** = o Bloco médio inteiro sobe junto (+17, a última linha vai a ~47 m do gol com a linha defensiva padrão), com os atacantes um pouco mais à frente (+3) e o goleiro adiantado. Quem tem "pressionar com mais urgência" (embutido ou instrução) sobe +5 e quem tem "com menos urgência" fica −5, exceto os zagueiros, porque Stopper e Cobertura já têm a própria regra de altura;
-- **Bloco baixo** = a última linha ancorada perto da área (y 14) e as distâncias até ela encurtadas a 65% (linhas a ~8–10 m uma da outra), com o atacante mais avançado um pouco à frente para o contra-ataque e o bloco mais estreito.
+- **Pressão alta** = o Bloco médio inteiro sobe junto (+17, a última linha vai a ~47 m do gol com a linha defensiva padrão), com volantes/meias um pouco mais à frente e o goleiro adiantado. Quem tem "pressionar com mais urgência" (embutido ou instrução) sobe +5 e quem tem "com menos urgência" fica −5, exceto os zagueiros. A linha de frente é contida (~82) para o ataque pressionar a saída sem colar no goleiro adversário; se uma linha se soltar, o bloco é reconectado.
+- **Bloco baixo** = a última linha ancorada perto da área (y 14) e as distâncias até ela encurtadas a 78% (linhas a ~8–12 m uma da outra), com o atacante mais avançado um pouco à frente para o contra-ataque e o bloco um pouco mais estreito, sem esvaziar os corredores laterais.
 
-Nas três fases sem a bola, o bloco se move como um conjunto: com a linha defensiva padrão, ele mede ~37 m no bloco médio, ~40 m na pressão e ~28 m no bloco baixo, do zagueiro ao atacante mais avançado. Dois ajustes de forma valem nelas:
+Nas três fases sem a bola, o bloco se move como um conjunto. A largura defensiva padrão abre laterais/alas para os corredores e a linha de 3 fica em x 28/50/72, para não juntar 7 jogadores no centro. "Obrigar a jogar por fora" ainda estreita, mas sem cair para ~37 m. A linha de pressão sobe AM/ST por inteiro e o meio/volantes em parte, para não abrir um buraco de 30 m. Dois ajustes de forma valem nelas:
 - **volantes à frente da zaga:** quem não é zagueiro fica pelo menos 7 à frente da última linha (6 no bloco baixo), para quem pressiona menos não "entrar" na zaga;
 - **linha de 5:** os alas da faixa de volante (WBL/WBR) encaixam na linha de defesa, 2 à frente dela no bloco médio e 1 no bloco baixo. Assim, um 3-5-2 vira 5-1-2-2 sem a bola.
 
@@ -39,6 +39,8 @@ A linha defensiva padrão fica a y 28 (~29 m do gol) no bloco médio, e cada op�
 Regras de função com a chave de uma fase derivada (`pressao`, `bloco_baixo`, `progressao`) entram como deslocamento extra (`dx`, `dy`); é o que o modo editar regra grava nessas fases. Transições (logo depois de perder/ganhar a bola) ficaram de fora: a posição depende de onde a bola foi perdida.
 
 **O site exibe as 6 fases**, agrupadas em **Com bola** (Saída de bola, Progressão, No ataque) e **Sem bola** (Pressão alta, Bloco médio, Bloco baixo). O layout padrão é um campo grande com miniaturas clicáveis das 6 fases; em *Visualização → Layout dos campos* dá para voltar à grade lado a lado. No círculo aparece a **função efetiva** quando há fallback (ex.: Ala Invertido que age como Ala); o distintivo guarda a função escolhida. Chips no campo avisam fallback e mudanças automáticas de forma (pressão 4-2-3-1 → 4-4-2, linha de 5 sem a bola). As setas de movimento ficam ocultas até selecionar um jogador; o controle *Movimentos possíveis* ainda liga as setas do time todo.
+
+**Faixas de ocupação.** Além da elipse de deambular, funções definidas pelo corredor em que trabalham (Book of Roles) ganham uma faixa retangular: Mezzala no meio-espaço, Carrilero no corredor lateral/intermediário, Raumdeuter no bolsão do lado, Falso 9 no recuo entre meio e ataque, Trequartista nos espaços entre as linhas. Por padrão a faixa aparece só no jogador selecionado; em *Visualização → Faixas de ocupação* dá para mostrar todas ou ocultar.
 
 ## Corredores
 
@@ -170,7 +172,7 @@ Cada tarefa em `roles.json` pode ter `"locked": [...]` com as instruções que a
 - bloqueiam a mesma instrução e a oposta no painel PI;
 - geram a **zona** de Deambular/corredores (o deslocamento delas já está nas regras de posição da função, então não é aplicado de novo).
 
-Deambular vem embutido em 15 combinações: Regista, Construtor Móvel, Box-to-Box, Mezzala (S/A), Ala Completo (S/A), Ala Invertido (S/A), Construtor Aberto (S/A), Trequartista, Raumdeuter, Segundo Atacante, Atacante Recuado (S/A), Avançado, Atacante Completo (S/A) e Atacante de Pressão (A).
+Deambular vem embutido em 15 combinações: Regista, Construtor Móvel, Box-to-Box, Mezzala (S/A), Ala Completo (S/A), Ala Invertido (S/A), Construtor Aberto (S/A), Trequartista, Raumdeuter, Segundo Atacante, Atacante Recuado (S/A), Avançado, Atacante Completo (S/A) e Atacante de Pressão (A). A elipse de deambular continua distinta da faixa de ocupação (retângulo do corredor da função).
 
 ## Características do jogador (traits)
 
@@ -324,7 +326,7 @@ Limitações: o adversário não tem instruções individuais nem característic
    - **Meia Aberto (S)** no meio-espaço: saída x 22 e ataque x 24, y 72 (x 20–33, y 72–83);
    - **Trequartista** recua até o meio-campo na saída: y 40 (29–37; na progressão o modelo dá 57–62, como as capturas);
    - **Segundo Atacante** recua na construção: saída y 46 e −8 na progressão (41–44 nas capturas, na altura da bola);
-   - **Atacante Recuado** e **Pivô** recuam para segurar a bola: saída y 56 (S) / 60 (A) (Recuado 58 e Pivô 46–61 na progressão);
+   - **Atacante Recuado** e **Pivô** recuam para segurar a bola: saída y 56 (S) / 60 (A) (Recuado 58 e Pivô 46–61 na progressão); no ataque o **Pivô (S)** fica em y 80, perto do Recuado (S) e do Completo (S), como o livro (p. 137: movimento parecido com DLF e F9);
    - **Atacante de Pressão** volta para defender: (D) −4 no bloco médio, todas as tarefas −8 no bloco baixo, e (D)/(S) recuam para y 62 na saída (59 na progressão).
 
    **Revisão geral** (depois de um erro apontado pelo usuário no Segundo Volante): uma tabela com toda função × tarefa × slot × fase, mais duas checagens automáticas (ordem das tarefas e simetria esquerda/direita, ambas agora testes), achou e corrigiu:
@@ -338,6 +340,10 @@ Limitações: o adversário não tem instruções individuais nem característic
    - **Falso 9** recuava menos que o Atacante Recuado: saída 54 (era 58); **Atacante Completo (S)** saída 60 (era 66);
    - **Extremo Defensivo (D)** tinha uma altura absoluta da época da linha a 25, que ficou sem efeito: agora −10 relativo;
    - **Médio Centro (D)** ficava na altura do (S) sem a bola: −3 ("senta mais recuado", pelo livro).
+
+   Sem a bola, **Mezzala**, **Carrilero** e **Zagueiro Aberto** deixam de colapsar na coordenada de um Médio Centro ou zagueiro central: a Mezzala fica no meio-espaço, o Carrilero cobre o corredor lateral/intermediário e o WCB abre mais que o zagueiro central da linha de 3, ainda dentro da compactação do bloco.
+
+   Calibração conservadora com as medições do FM23 (`data/measurements.json`): linha de 3 na saída/ataque em x 23/50/77 (mais larga que 25/75); Construtor Recuado (S) desliza +6 para o lado da bola; Ala (A) no lado oposto à bola no ataque segura 8 a altura.
 
    **Conferidos e mantidos** (as capturas batem com o modelo): Construtor Recuado, Meia Aberto (D) sem a bola, Defensive Winger, Meia Central (S), Mezzala no ataque, Construtor Aberto, Ponta, Enganche, Falso 9, Avançado e Matador.
 

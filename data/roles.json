@@ -76,9 +76,9 @@
     "slots": ["DCL", "DCR"],
     "requiresBack3": true,
     "duties": {
-      "D": { "locked": ["stay_wider", "hold_position", "cross_from_byline"] },
-      "S": { "locked": ["stay_wider"], "ataque": {"x": 24, "y": 53} },
-      "A": { "locked": ["stay_wider", "cross_from_deep"], "ataque": {"x": 20, "y": 60} }
+      "D": { "locked": ["stay_wider", "hold_position", "cross_from_byline"], "defendendo": {"x": 22} },
+      "S": { "locked": ["stay_wider"], "defendendo": {"x": 22}, "ataque": {"x": 24, "y": 53} },
+      "A": { "locked": ["stay_wider", "cross_from_deep"], "defendendo": {"x": 20}, "ataque": {"x": 20, "y": 60} }
     }
   },
   "libero": {
@@ -366,11 +366,15 @@
     "duties": {
       "S": {
         "locked": ["stay_wider", "roam_from_position", "get_further_forward", "move_into_channels"],
+        "occupy": { "lane": "half", "label": "Meio-espaço" },
+        "defendendo": { "x": 32 },
         "saindo": { "x": 31, "withSlots": { "slots": ["DMC", "DMCL", "DMCR"], "add": { "dy": 6 } } },
         "ataque": { "x": 32, "y": 74 }
       },
       "A": {
         "locked": ["stay_wider", "roam_from_position", "get_further_forward", "move_into_channels"],
+        "occupy": { "lane": "half", "label": "Meio-espaço" },
+        "defendendo": { "x": 31 },
         "saindo": { "x": 28, "withSlots": { "slots": ["DMC", "DMCL", "DMCR"], "add": { "dy": 6 } } },
         "ataque": { "x": 30, "y": 80 }
       }
@@ -385,6 +389,8 @@
     "duties": {
       "S": {
         "locked": ["stay_wider"],
+        "occupy": { "lane": "flank", "label": "Corredor lateral/intermediário" },
+        "defendendo": { "x": 26 },
         "saindo": { "x": 38, "lateral": 8 },
         "ataque": { "x": 35, "y": 70, "lateral": 8 }
       }
@@ -517,6 +523,7 @@
     "duties": {
       "A": {
         "locked": ["roam_from_position", "close_down_less", "move_into_channels"],
+        "occupy": { "lane": "holes", "label": "Espaços entre as linhas" },
         "defendendo": { "dy": 5 },
         "saindo": { "y": 40 },
         "ataque": { "byLane": {"wide": {"x": 24}} }
@@ -543,6 +550,7 @@
     "duties": {
       "A": {
         "locked": ["sit_narrower", "roam_from_position", "get_further_forward"],
+        "occupy": { "lane": "pocket", "label": "Bolsão do lado" },
         "defendendo": { "dy": 3 },
         "ataque": { "x": 30, "y": 90 }
       }
@@ -614,7 +622,7 @@
     "abbr": "F9",
     "desc": "Atacante que recua até o meio para arrastar zagueiros e abrir espaço.",
     "slots": ["STCL", "STC", "STCR"],
-    "duties": { "S": {"saindo": {"y": 54}, "ataque": {"y": 72}} }
+      "duties": { "S": { "occupy": { "lane": "drop", "label": "Recuo entre meio e ataque", "back": 16, "fwd": 6 }, "saindo": {"y": 54}, "ataque": {"y": 72} } }
   },
   "poacher": {
     "label": "Matador",
@@ -650,7 +658,7 @@
     "desc": "Referência física: recua para segurar a bola e escorar (como o Atacante Recuado). A também busca espaço para finalizar.",
     "slots": ["STCL", "STC", "STCR"],
     "duties": {
-      "S": { "saindo": {"y": 56}, "ataque": {"y": 86} },
+      "S": { "saindo": {"y": 56}, "ataque": {"y": 80} },
       "A": { "locked": ["get_further_forward"], "saindo": {"y": 60}, "ataque": {"y": 90} }
     }
   }
